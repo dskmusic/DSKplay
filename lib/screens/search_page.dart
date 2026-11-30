@@ -20,6 +20,7 @@
  */
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dskplay/constants/app_constants.dart';
 import 'package:dskplay/database/radio_stations.db.dart';
@@ -32,6 +33,7 @@ import 'package:dskplay/services/data_manager.dart';
 import 'package:dskplay/services/newpipe.dart';
 import 'package:dskplay/services/playlists_manager.dart';
 import 'package:dskplay/services/router_service.dart';
+import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/app_utils.dart';
 import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/utilities/formatter.dart';
@@ -83,7 +85,6 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchBar = TextEditingController();
   final FocusNode _inputNode = FocusNode();
   final ValueNotifier<bool> _fetchingSongs = ValueNotifier(false);
-  int maxSongsInList = 50;
   List<dynamic> _songsSearchResult = [];
   List<Map<String, dynamic>> _artistsSearchResult = [];
   List<dynamic> _albumsSearchResult = [];
@@ -92,6 +93,11 @@ class _SearchPageState extends State<SearchPage> {
   List<String> _suggestionsList = [];
   Timer? _debounce;
   int _latestSuggestionRequest = 0;
+  int _searchRequestId = 0;
+  static const _maxHistoryItems = 30;
+
+  /// Query the current results belong to; empty = no search active.
+  String _activeQuery = '';
 
   // null = show all categories
   String? _selectedCategory;
@@ -125,65 +131,111 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future<void> search() async {
-    final query = _searchBar.text;
+    final query = _searchBar.text.trim();
+    final requestId = ++_searchRequestId;
+    bool isStale() => !mounted || requestId != _searchRequestId;
 
     if (query.isEmpty) {
+      _activeQuery = '';
       _songsSearchResult = [];
       _artistsSearchResult = [];
       _albumsSearchResult = [];
       _playlistsSearchResult = [];
       _radioStationsSearchResult = [];
       _suggestionsList = [];
+      _fetchingSongs.value = false;
       if (mounted) setState(() {});
       return;
     }
     _fetchingSongs.value = true;
 
-    if (!searchHistory.contains(query)) {
-      final updatedHistory = List.from(searchHistory)..insert(0, query);
-      searchHistoryNotifier.value = updatedHistory;
-      unawaited(addOrUpdateData<List>('user', 'searchHistory', updatedHistory));
+    // Re-searching an old query moves it back to the top; history is capped.
+    final updatedHistory = List.from(searchHistory)
+      ..remove(query)
+      ..insert(0, query);
+    if (updatedHistory.length > _maxHistoryItems) {
+      updatedHistory.removeRange(_maxHistoryItems, updatedHistory.length);
     }
+    searchHistoryNotifier.value = updatedHistory;
+    unawaited(addOrUpdateData<List>('user', 'searchHistory', updatedHistory));
+
+    final needle = query.toLowerCase();
+    _activeQuery = query;
+    _songsSearchResult = [];
+    _artistsSearchResult = [];
+    _albumsSearchResult = [];
+    _playlistsSearchResult = [];
+    // Radio stations are local, so they show up immediately.
+    _radioStationsSearchResult = radioStationsDB
+        .where(
+          (station) =>
+              station.name.toLowerCase().contains(needle) ||
+              (station.genre?.toLowerCase().contains(needle) ?? false),
+        )
+        .toList();
+    if (mounted) setState(() {});
 
     try {
       if (await _handlePastedYoutubeUrl(query)) return;
+      if (isStale()) return;
 
-      final results = await Future.wait<List<dynamic>>([
-        fetchSongsList(query),
-        searchArtists(query),
-        getPlaylists(query: query, type: 'album'),
-        getPlaylists(query: query, type: 'playlist'),
-      ]);
-
-      _songsSearchResult = results[0];
-      _artistsSearchResult = results[1]
-          .whereType<Map>()
-          .map(Map<String, dynamic>.from)
-          .toList();
-      if (_songsSearchResult.isEmpty && _artistsSearchResult.isNotEmpty) {
-        _songsSearchResult = await _fetchSongsForResolvedArtist(query);
+      // One broken source must not block the others.
+      Future<List<dynamic>> guard(
+        String label,
+        Future<List<dynamic>> Function() task,
+      ) async {
+        try {
+          return await task();
+        } catch (e, stackTrace) {
+          logger.log(
+            'Error while searching online $label',
+            error: e,
+            stackTrace: stackTrace,
+          );
+          return const [];
+        }
       }
-      _albumsSearchResult = results[2];
-      _playlistsSearchResult = results[3];
 
-      // Filter radio stations by name or genre
-      _radioStationsSearchResult = radioStationsDB
-          .where(
-            (station) =>
-                station.name.toLowerCase().contains(query.toLowerCase()) ||
-                (station.genre?.toLowerCase().contains(query.toLowerCase()) ??
-                    false),
-          )
-          .toList();
-    } catch (e, stackTrace) {
-      logger.log(
-        'Error while searching online songs',
-        error: e,
-        stackTrace: stackTrace,
-      );
+      void update(void Function() change) {
+        if (isStale()) return;
+        change();
+        setState(() {});
+      }
+
+      // Started once so the songs fallback reuses it without a second request.
+      final artistsFuture = guard('artists', () => searchArtists(query));
+      final songsFuture = guard('songs', () async {
+        final songs = await fetchSongsList(query);
+        if (songs.isNotEmpty) return songs;
+        final artists = await artistsFuture;
+        if (artists.isEmpty) return const [];
+        return _fetchSongsForArtist(query, artists.first);
+      });
+
+      // Each section appears as soon as its own request finishes.
+      await Future.wait([
+        artistsFuture.then(
+          (v) => update(
+            () => _artistsSearchResult = v
+                .whereType<Map>()
+                .map(Map<String, dynamic>.from)
+                .toList(),
+          ),
+        ),
+        songsFuture.then((v) => update(() => _songsSearchResult = v)),
+        guard('albums', () => getPlaylists(query: query, type: 'album')).then(
+          (v) => update(() => _albumsSearchResult = v),
+        ),
+        guard(
+          'playlists',
+          () => getPlaylists(query: query, type: 'playlist'),
+        ).then((v) => update(() => _playlistsSearchResult = v)),
+      ]);
     } finally {
-      _fetchingSongs.value = false;
-      if (mounted) setState(() {});
+      if (!isStale()) {
+        _fetchingSongs.value = false;
+        setState(() {});
+      }
     }
   }
 
@@ -228,8 +280,11 @@ class _SearchPageState extends State<SearchPage> {
     return false;
   }
 
-  Future<List<dynamic>> _fetchSongsForResolvedArtist(String query) async {
-    final artistName = _artistsSearchResult.first['title']?.toString().trim();
+  Future<List<dynamic>> _fetchSongsForArtist(
+    String query,
+    dynamic artist,
+  ) async {
+    final artistName = artist['title']?.toString().trim();
     if (artistName == null || artistName.isEmpty) return [];
 
     final fallbackQueries = <String>{
@@ -281,9 +336,9 @@ class _SearchPageState extends State<SearchPage> {
                       final requestId = ++_latestSuggestionRequest;
 
                       // Clear suggestions immediately if input is empty
-                      if (query.isEmpty) {
-                        _suggestionsList = [];
-                        if (mounted) setState(() {});
+                      // Emptied field: back to history, drop old results.
+                      if (query.trim().isEmpty) {
+                        search();
                         return;
                       }
 
@@ -326,12 +381,7 @@ class _SearchPageState extends State<SearchPage> {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child:
-                  (_suggestionsList.isNotEmpty ||
-                      (_songsSearchResult.isEmpty &&
-                          _artistsSearchResult.isEmpty &&
-                          _albumsSearchResult.isEmpty &&
-                          _playlistsSearchResult.isEmpty &&
-                          _radioStationsSearchResult.isEmpty))
+                  (_suggestionsList.isNotEmpty || _activeQuery.isEmpty)
                   ? ValueListenableBuilder<List>(
                       valueListenable: searchHistoryNotifier,
                       builder: (context, searchHistory, _) {
@@ -462,7 +512,9 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final artists = _artistsSearchResult.take(5).toList();
+      final artists = _artistsSearchResult
+          .take(searchArtistsLimit.value)
+          .toList();
       for (var index = 0; index < artists.length; index++) {
         final artist = Map<String, dynamic>.from(artists[index]);
         final artistId =
@@ -497,9 +549,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final songsCount = _songsSearchResult.length > maxSongsInList
-          ? maxSongsInList
-          : _songsSearchResult.length;
+      final songsCount = min(_songsSearchResult.length, searchSectionLimit.value);
 
       for (var index = 0; index < songsCount; index++) {
         final song = _songsSearchResult[index];
@@ -528,9 +578,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final albumsCount = _albumsSearchResult.length > maxSongsInList
-          ? maxSongsInList
-          : _albumsSearchResult.length;
+      final albumsCount = min(_albumsSearchResult.length, searchSectionLimit.value);
 
       for (var index = 0; index < albumsCount; index++) {
         final playlist = _albumsSearchResult[index];
@@ -561,9 +609,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final playlistsCount = _playlistsSearchResult.length > maxSongsInList
-          ? maxSongsInList
-          : _playlistsSearchResult.length;
+      final playlistsCount = min(_playlistsSearchResult.length, searchSectionLimit.value);
 
       for (var index = 0; index < playlistsCount; index++) {
         final playlist = _playlistsSearchResult[index];
@@ -597,9 +643,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final stationsCount = _radioStationsSearchResult.length > maxSongsInList
-          ? maxSongsInList
-          : _radioStationsSearchResult.length;
+      final stationsCount = min(_radioStationsSearchResult.length, searchSectionLimit.value);
 
       for (var index = 0; index < stationsCount; index++) {
         final station = _radioStationsSearchResult[index];
@@ -630,9 +674,7 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     return Column(
-      key: ValueKey(
-        'results-${_songsSearchResult.length}-${_artistsSearchResult.length}-${_albumsSearchResult.length}-${_playlistsSearchResult.length}',
-      ),
+      key: const ValueKey('results'),
       children: widgets,
     );
   }

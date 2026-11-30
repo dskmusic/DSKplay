@@ -115,6 +115,15 @@ final artistProviderSetting = ValueNotifier<String>(
   Hive.box('settings').get('artistProvider', defaultValue: 'ytmusic'),
 );
 
+/// Max results shown per section (songs, albums, playlists, radio) and max
+/// artists in the search page. Defaults match Musify.
+final searchSectionLimit = ValueNotifier<int>(
+  Hive.box('settings').get('searchSectionLimit', defaultValue: 15),
+);
+final searchArtistsLimit = ValueNotifier<int>(
+  Hive.box('settings').get('searchArtistsLimit', defaultValue: 3),
+);
+
 /// Which bottom-nav tab the app opens on at cold start (route path, e.g.
 /// '/home', '/podcasts'). Read once by NavigationManager's initialLocation -
 /// stored in the same 'settings' box as everything else, so it's carried
