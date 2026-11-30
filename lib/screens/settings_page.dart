@@ -266,6 +266,34 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
+        ValueListenableBuilder<int>(
+          valueListenable: searchSectionLimit,
+          builder: (_, value, __) => CustomBar(
+            'Resultados por seccion en la busqueda',
+            FluentIcons.search_24_regular,
+            description: '$value (canciones, albumes, listas y radios)',
+            onTap: () => _showLimitPicker(
+              context,
+              searchSectionLimit,
+              'searchSectionLimit',
+              const [5, 10, 15, 25, 50],
+            ),
+          ),
+        ),
+        ValueListenableBuilder<int>(
+          valueListenable: searchArtistsLimit,
+          builder: (_, value, __) => CustomBar(
+            'Artistas en la busqueda',
+            FluentIcons.person_24_regular,
+            description: '$value',
+            onTap: () => _showLimitPicker(
+              context,
+              searchArtistsLimit,
+              'searchArtistsLimit',
+              const [1, 3, 5, 10],
+            ),
+          ),
+        ),
         ValueListenableBuilder<bool>(
           valueListenable: showArtistExtras,
           builder: (_, value, __) {
@@ -1157,6 +1185,36 @@ class SettingsPage extends StatelessWidget {
             },
             audioQualitySetting.value == quality,
             icon: qualityIcons[index],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showLimitPicker(
+    BuildContext context,
+    ValueNotifier<int> notifier,
+    String key,
+    List<int> options,
+  ) {
+    showCustomBottomSheet(
+      context,
+      ListView.builder(
+        shrinkWrap: true,
+        physics: const BouncingScrollPhysics(),
+        padding: commonListViewBottomPadding,
+        itemCount: options.length,
+        itemBuilder: (context, index) {
+          final n = options[index];
+          return BottomSheetBar(
+            '$n',
+            () {
+              addOrUpdateData<int>('settings', key, n);
+              notifier.value = n;
+              showToast(context, context.l10n!.settingChangedMsg);
+              Navigator.pop(context);
+            },
+            notifier.value == n,
           );
         },
       ),
