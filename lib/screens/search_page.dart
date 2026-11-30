@@ -513,7 +513,7 @@ class _SearchPageState extends State<SearchPage> {
       );
 
       final artists = _artistsSearchResult
-          .take(searchArtistsLimit.value)
+          .take(category == null ? searchArtistsLimit.value : _artistsSearchResult.length)
           .toList();
       for (var index = 0; index < artists.length; index++) {
         final artist = Map<String, dynamic>.from(artists[index]);
@@ -549,7 +549,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final songsCount = min(_songsSearchResult.length, searchSectionLimit.value);
+      final songsCount = min(_songsSearchResult.length, category == null ? searchSectionLimit.value : 1 << 30);
 
       for (var index = 0; index < songsCount; index++) {
         final song = _songsSearchResult[index];
@@ -578,7 +578,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final albumsCount = min(_albumsSearchResult.length, searchSectionLimit.value);
+      final albumsCount = min(_albumsSearchResult.length, category == null ? searchSectionLimit.value : 1 << 30);
 
       for (var index = 0; index < albumsCount; index++) {
         final playlist = _albumsSearchResult[index];
@@ -609,7 +609,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final playlistsCount = min(_playlistsSearchResult.length, searchSectionLimit.value);
+      final playlistsCount = min(_playlistsSearchResult.length, category == null ? searchSectionLimit.value : 1 << 30);
 
       for (var index = 0; index < playlistsCount; index++) {
         final playlist = _playlistsSearchResult[index];
@@ -643,7 +643,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
       );
 
-      final stationsCount = min(_radioStationsSearchResult.length, searchSectionLimit.value);
+      final stationsCount = min(_radioStationsSearchResult.length, category == null ? searchSectionLimit.value : 1 << 30);
 
       for (var index = 0; index < stationsCount; index++) {
         final station = _radioStationsSearchResult[index];
