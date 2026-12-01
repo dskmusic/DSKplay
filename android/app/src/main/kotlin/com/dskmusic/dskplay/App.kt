@@ -180,6 +180,9 @@ class App : Application() {
       // Accesos directos fijados en el escritorio ("Anadir al escritorio").
       PinShortcut.register(engine.dartExecutor.binaryMessenger, applicationContext)
 
+      // "Establecer como tono".
+      RingtoneSetter.register(engine.dartExecutor.binaryMessenger, applicationContext)
+
       // Reproduccion en Chromecast y Smart TV (DLNA).
       CastBridge.register(engine.dartExecutor.binaryMessenger, this)
 

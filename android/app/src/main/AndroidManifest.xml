@@ -22,6 +22,13 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
+    <!-- Needed to record audio in the editor -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Needed to set a song as the ringtone -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Needed to install downloaded app updates -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

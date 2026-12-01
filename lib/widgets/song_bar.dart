@@ -30,6 +30,7 @@ import 'package:dskplay/services/download_notification_service.dart';
 import 'package:dskplay/services/local_files_service.dart';
 import 'package:dskplay/services/pin_shortcut_service.dart';
 import 'package:dskplay/services/playlists_manager.dart';
+import 'package:dskplay/services/ringtone_service.dart';
 import 'package:dskplay/services/router_service.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/services/song_export_service.dart';
@@ -197,6 +198,18 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
       colorScheme: colorScheme,
     ),
     buildPopupMenuItem<String>(
+      value: 'edit_audio',
+      icon: FluentIcons.cut_24_regular,
+      label: 'Editar audio',
+      colorScheme: colorScheme,
+    ),
+    buildPopupMenuItem<String>(
+      value: 'set_ringtone',
+      icon: FluentIcons.alert_24_regular,
+      label: 'Establecer como tono',
+      colorScheme: colorScheme,
+    ),
+    buildPopupMenuItem<String>(
       value: 'pin_shortcut',
       icon: FluentIcons.add_circle_24_regular,
       label: 'Añadir al escritorio',
@@ -309,6 +322,12 @@ Future<void> _handleSongMenuAction({
       break;
     case 'share':
       await shareSongFlow(context, song, ytid);
+      break;
+    case 'edit_audio':
+      await editSongAudio(context, song);
+      break;
+    case 'set_ringtone':
+      await setSongAsRingtone(context, song);
       break;
     case 'pin_shortcut':
       if (song is Map) {

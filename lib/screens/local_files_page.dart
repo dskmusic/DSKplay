@@ -29,6 +29,7 @@ import 'package:dskplay/services/data_manager.dart';
 import 'package:dskplay/services/io_service.dart';
 import 'package:dskplay/services/local_files_service.dart';
 import 'package:dskplay/services/pin_shortcut_service.dart';
+import 'package:dskplay/services/ringtone_service.dart';
 import 'package:dskplay/services/router_service.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/edit_tags_dialog.dart';
@@ -553,29 +554,42 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
               ],
             )
           : null,
+      // Titulo corto fijo: con cinco iconos en la barra, el nombre de la carpeta
+      // se cortaba ("DSKp..."). La carpeta va debajo, pequeña.
       title: SeasonalDecorTrigger(
-        child: Text(
-          _showingFavorites
-              ? 'Favoritos'
-              : _canGoUp
-              ? fileNameFromPath(_currentPath)
-              : context.l10n!.localFiles,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_showingFavorites ? 'Favoritos' : 'Local'),
+            if (!_showingFavorites && _canGoUp)
+              Text(
+                fileNameFromPath(_currentPath),
+                style: const TextStyle(fontSize: 11),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
         ),
       ),
-      actions: _hasPermission != true || _showingFavorites
-          ? null
-          : [
-              IconButton(
-                icon: const Icon(FluentIcons.heart_24_regular),
-                tooltip: 'Favoritos',
-                onPressed: _toggleFavoritesView,
-              ),
-              IconButton(
-                icon: const Icon(FluentIcons.search_24_regular),
-                tooltip: 'Buscar',
-                onPressed: _startSearch,
-              ),
-            ],
+      actions: [
+        IconButton(
+          icon: const Icon(FluentIcons.mic_24_regular),
+          tooltip: 'Grabar audio',
+          onPressed: () => recordAndEditAudio(context),
+        ),
+        if (_hasPermission == true && !_showingFavorites) ...[
+          IconButton(
+            icon: const Icon(FluentIcons.heart_24_regular),
+            tooltip: 'Favoritos',
+            onPressed: _toggleFavoritesView,
+          ),
+          IconButton(
+            icon: const Icon(FluentIcons.search_24_regular),
+            tooltip: 'Buscar',
+            onPressed: _startSearch,
+          ),
+        ],
+      ],
     );
   }
 
@@ -1184,6 +1198,18 @@ class _LocalFileRowState extends State<_LocalFileRow> {
                       colorScheme: colorScheme,
                     ),
                     buildPopupMenuItem<String>(
+                      value: 'edit_audio',
+                      icon: FluentIcons.cut_24_regular,
+                      label: 'Editar audio',
+                      colorScheme: colorScheme,
+                    ),
+                    buildPopupMenuItem<String>(
+                      value: 'set_ringtone',
+                      icon: FluentIcons.alert_24_regular,
+                      label: 'Establecer como tono',
+                      colorScheme: colorScheme,
+                    ),
+                    buildPopupMenuItem<String>(
                       value: 'pin_shortcut',
                       icon: FluentIcons.add_circle_24_regular,
                       label: 'Añadir al escritorio',
@@ -1307,6 +1333,10 @@ class _LocalFileRowState extends State<_LocalFileRow> {
         }
       case 'delete':
         await _deleteFile();
+      case 'edit_audio':
+        if (mounted) await editSongAudio(context, _song);
+      case 'set_ringtone':
+        if (mounted) await setSongAsRingtone(context, _song);
       case 'pin_shortcut':
         if (mounted) await pinSongShortcut(context, _song, inFolder: true);
     }

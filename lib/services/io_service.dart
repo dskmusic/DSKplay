@@ -86,6 +86,9 @@ const String appExternalRootPath = '/storage/emulated/0/DSKplay';
 const String offlineMusicDirPath = '$appExternalRootPath/Offline';
 const String downloadedMusicDirPath = '$appExternalRootPath/Descargas';
 
+/// Audio grabado o editado desde el editor ("Guardar como").
+const String recordingsDirPath = '$appExternalRootPath/Grabaciones';
+
 /// The device's actual system Downloads folder (not this app's own
 /// Descargas folder above), used for saving cover images so they show up
 /// where the user expects them, alongside other downloaded files.
@@ -170,6 +173,122 @@ String sanitizeFileName(String name) {
 const Duration _downloadIdleTimeout = Duration(seconds: 30);
 const int _downloadMaxAttempts = 4;
 const Duration _downloadRetryDelay = Duration(seconds: 2);
+
+/// Un trozo `Range: bytes=start-end`. Devuelve los bytes y el tamano total del
+/// fichero (de `Content-Range`), o null si el servidor no responde 206.
+Future<({Uint8List bytes, int total})?> _fetchRange(
+  http.Client client,
+  Uri uri,
+  Map<String, String> headers,
+  int start,
+  int end,
+) async {
+  try {
+    final res = await client
+        .get(uri, headers: {...headers, 'Range': 'bytes=$start-$end'})
+        .timeout(_downloadIdleTimeout);
+    if (res.statusCode != 206) return null;
+    final total = int.tryParse(
+      RegExp(r'/(\d+)$').firstMatch(res.headers['content-range'] ?? '')?.group(1) ?? '',
+    );
+    return total == null ? null : (bytes: res.bodyBytes, total: total);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Descarga a trozos de 1 MiB y en paralelo. Los servidores de YouTube
+/// (googlevideo) limitan la velocidad de una peticion unica y larga, pero no
+/// la de peticiones `Range` cortas: asi se baja a la velocidad de la linea,
+/// como hacen yt-dlp o YMusic. Si el servidor no soporta rangos, cae a
+/// [downloadUriToFile] (que sigue siendo el camino generico).
+Future<bool> downloadUriChunked(
+  Uri uri,
+  File file, {
+  Map<String, String> headers = const {},
+  void Function(double progress)? onProgress,
+  int chunkSize = 1 << 20,
+  int parallel = 4,
+}) async {
+  Future<bool> fallback() =>
+      downloadUriToFile(uri, file, headers: headers, onProgress: onProgress);
+
+  await file.parent.create(recursive: true);
+  if (await file.exists()) await file.delete();
+
+  final client = http.Client();
+  RandomAccessFile? raf;
+  try {
+    final first = await _fetchRange(client, uri, headers, 0, chunkSize - 1);
+    if (first == null || first.bytes.isEmpty) return await fallback();
+    final total = first.total;
+
+    raf = await file.open(mode: FileMode.write);
+    // Los trabajadores escriben en posiciones distintas: se serializa para que
+    // setPosition + writeFrom de uno no se intercale con los de otro.
+    var lock = Future<void>.value();
+    Future<void> write(int pos, Uint8List data) {
+      final f = lock.then((_) async {
+        await raf!.setPosition(pos);
+        await raf!.writeFrom(data);
+      });
+      lock = f.catchError((_) {});
+      return f;
+    }
+
+    await write(0, first.bytes);
+    var done = first.bytes.length;
+    onProgress?.call(done / total);
+
+    final chunks = (total / chunkSize).ceil();
+    var next = 1;
+    var failed = false;
+
+    Future<void> worker() async {
+      while (!failed) {
+        final i = next++;
+        if (i >= chunks) return;
+        final start = i * chunkSize;
+        final end = (start + chunkSize < total ? start + chunkSize : total) - 1;
+        Uint8List? data;
+        for (var attempt = 1; attempt <= 3 && data == null; attempt++) {
+          if (DownloadForegroundService.cancelAllRequested) {
+            failed = true;
+            return;
+          }
+          final r = await _fetchRange(client, uri, headers, start, end);
+          if (r != null && r.bytes.length == end - start + 1) {
+            data = r.bytes;
+          } else if (attempt < 3) {
+            await Future<void>.delayed(_downloadRetryDelay);
+          }
+        }
+        if (data == null) {
+          failed = true;
+          return;
+        }
+        await write(start, data);
+        done += data.length;
+        onProgress?.call(done / total);
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
+    await lock;
+    await raf.close();
+    raf = null;
+    if (failed) logger.log('downloadUriChunked: fallo, reintento sin trozos');
+    return failed ? await fallback() : true;
+  } catch (e) {
+    logger.log('downloadUriChunked: $e');
+    return false;
+  } finally {
+    try {
+      await raf?.close();
+    } catch (_) {}
+    client.close();
+  }
+}
 
 /// Descarga [uri] en [file], reanudando desde donde se cortara.
 ///
