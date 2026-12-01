@@ -28,6 +28,7 @@ import 'package:dskplay/screens/bottom_navigation_page.dart';
 import 'package:dskplay/services/common_services.dart';
 import 'package:dskplay/services/playlist_download_service.dart';
 import 'package:dskplay/services/playlists_manager.dart';
+import 'package:dskplay/services/ringtone_service.dart';
 import 'package:dskplay/services/router_service.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/app_utils.dart';
@@ -278,6 +279,11 @@ class _LibraryPageState extends State<LibraryPage> {
           : AppBar(
               title: Text(context.l10n!.library),
               actions: [
+                IconButton(
+                  icon: const Icon(FluentIcons.mic_24_regular),
+                  tooltip: 'Grabar audio',
+                  onPressed: () => recordAndEditAudio(context),
+                ),
                 IconButton(
                   icon: const Icon(FluentIcons.search_24_regular),
                   tooltip: context.l10n!.search,

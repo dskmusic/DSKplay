@@ -28,6 +28,7 @@ import 'package:dskplay/screens/bottom_navigation_page.dart';
 import 'package:dskplay/services/common_services.dart';
 import 'package:dskplay/services/listening_stats_service.dart';
 import 'package:dskplay/services/playlists_manager.dart';
+import 'package:dskplay/services/ringtone_service.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/app_utils.dart';
 import 'package:dskplay/utilities/async_loader.dart';
@@ -178,6 +179,13 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
+          actions: [
+            IconButton(
+              icon: const Icon(FluentIcons.mic_24_regular),
+              tooltip: 'Grabar audio',
+              onPressed: () => recordAndEditAudio(context),
+            ),
+          ],
         ),
         body: SingleChildScrollView(
           padding: commonSingleChildScrollViewPadding,

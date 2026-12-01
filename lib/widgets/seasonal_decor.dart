@@ -46,6 +46,13 @@ const _lightThemeFactor = 0.7;
 /// Un ciclo completo de la animacion. Mas largo = todo mas calmado.
 const _cycle = Duration(seconds: 24);
 
+/// El controlador dura _cycle * _cycleLoops y el pintor multiplica su valor por
+/// _cycleLoops, asi `t` cuenta ciclos sin saltos. Con un controlador de 24 s que
+/// repite, `t` volvia a 0 y todo lo que no diera un numero entero de vueltas
+/// por ciclo (casi todo) saltaba a la vez: la nieve parecia pararse y
+/// reiniciar. Ahora el salto solo ocurre cada ~66 horas.
+const _cycleLoops = 10000;
+
 /// Por encima de esta intensidad se pintan tambien los elementos grandes y
 /// fijos (luna, calabazas, guirnalda); por debajo solo lo que flota.
 const _fullSceneAt = 0.75;
@@ -87,13 +94,13 @@ enum Season {
 
 /// Cumpleaños de la familia, en formato mes*100+dia. Van todos a la misma
 /// decoracion y a una sola entrada del menu: lo que cambia es el dia, no el
-/// adorno. Los rangos que cruzan de mes (1129-1201) funcionan igual porque
+/// adorno. Un rango que cruzase de mes (p. ej. 1129-1201) funcionaria igual porque
 /// los numeros intermedios no existen como fecha.
 const _birthdays = [
-  (207, 209), // Víctor
-  (330, 401), // Lucía
-  (422, 424), // Alicia
-  (1129, 1201), // Eva
+  (208, 208), // Víctor
+  (331, 331), // Lucía
+  (423, 423), // Alicia
+  (1130, 1130), // Eva
 ];
 
 /// Que fiesta toca por calendario. Fechas españolas.
@@ -167,7 +174,7 @@ class _SeasonalDecorState extends State<SeasonalDecor>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: _cycle,
+    duration: _cycle * _cycleLoops,
   );
 
   /// Opacidad de entrada. Va aparte del ciclo porque no se repite.
@@ -443,7 +450,8 @@ class _DecorPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = progress.value;
+    // Ciclos transcurridos (continuo, no vuelve a 0 cada _cycle).
+    final t = progress.value * _cycleLoops;
     final o =
         intensity.clamp(0.0, 1.0) *
         _maxAlpha *

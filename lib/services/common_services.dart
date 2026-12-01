@@ -1344,7 +1344,7 @@ Future<bool> _downloadAndTagAudioFile(
       // con reintentos por rangos (ver downloadUriToFile). La UA es la misma
       // que usa YtDownloader al extraer: googlevideo responde 403 si la
       // petición no se parece a la que generó la URL.
-      downloaded = await downloadUriToFile(
+      downloaded = await downloadUriChunked(
         Uri.parse(audioManifest.url),
         rawFile,
         headers: const {'User-Agent': _streamUserAgent},
@@ -1491,6 +1491,34 @@ Future<String?> downloadAndTagAudioFile(
     onProgress: onProgress,
   );
   return success ? audioFile.path : null;
+}
+
+/// Descarga el audio de [song] tal cual lo sirve YouTube (sin transcodificar
+/// ni etiquetar, que es lo lento) a un temporal. Para el editor de tonos, que
+/// ya recodifica al recortar. Devuelve la ruta o null.
+Future<String?> downloadRawAudioToTemp(
+  Map song, {
+  void Function(double progress)? onProgress,
+}) async {
+  final ytid = song['ytid']?.toString() ?? '';
+  if (ytid.isEmpty) return null;
+  try {
+    final manifest = await fetchBestAudioStream(ytid);
+    if (manifest == null) return null;
+    final dir = Directory('${(await getTemporaryDirectory()).path}/export_cache');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$ytid.ringtone_src');
+    final ok = await downloadUriChunked(
+      Uri.parse(manifest.url),
+      file,
+      headers: const {'User-Agent': _streamUserAgent},
+      onProgress: onProgress,
+    );
+    return ok ? file.path : null;
+  } catch (e, st) {
+    logger.log('downloadRawAudioToTemp failed', error: e, stackTrace: st);
+    return null;
+  }
 }
 
 /// Descargas cuyo registro se quedó a medias. [makeSongOffline] anota aquí la
