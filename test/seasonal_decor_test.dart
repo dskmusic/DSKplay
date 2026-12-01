@@ -37,8 +37,8 @@ void main() {
     expect(on(3, 31), Season.birthday); // Lucía
     expect(on(4, 23), Season.birthday); // Alicia
 
-    // Eva cae el 1 de diciembre: manda el cumpleaños, no la Navidad.
+    // Eva es el 30 de noviembre; el 1 de diciembre ya es Navidad.
     expect(on(11, 30), Season.birthday);
-    expect(on(12, 1), Season.birthday);
+    expect(on(12, 1), Season.christmas);
   });
 }
