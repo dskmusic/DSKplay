@@ -23,11 +23,20 @@ String _songKey(Map song) {
 
 /// Quita duplicados por ytid y por titulo parecido (remasters, lives...),
 /// y devuelve la lista mezclada de forma uniforme (Fisher-Yates).
-List<Map> shuffleUnique(Iterable songs) {
+/// [keep] (la cancion que suena ahora) nunca se descarta.
+List<Map> shuffleUnique(Iterable songs, {Map? keep}) {
   final seenIds = <String>{};
   final seenKeys = <String>{};
   final unique = <Map>[];
+  if (keep != null) {
+    seenIds.add(keep['ytid']?.toString() ?? '');
+    seenKeys.add(_songKey(keep));
+  }
   for (final song in songs.whereType<Map>()) {
+    if (identical(song, keep)) {
+      unique.add(song);
+      continue;
+    }
     final id = song['ytid']?.toString() ?? '';
     if (id.isEmpty || !seenIds.add(id)) continue;
     final key = _songKey(song);
