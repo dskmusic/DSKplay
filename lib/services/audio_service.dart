@@ -40,6 +40,7 @@ import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/map_utils.dart';
 import 'package:dskplay/utilities/mediaitem.dart';
 import 'package:dskplay/utilities/queue_entry_utils.dart';
+import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:flutter/cupertino.dart' show WidgetsBindingObserver;
 import 'package:flutter/material.dart' show WidgetsBindingObserver;
 import 'package:flutter/services.dart' show MethodChannel;
@@ -4232,9 +4233,12 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     final currentQueueEntryId = _queueEntryIds.ensureId(currentSong);
 
     final queueIdMap = _buildIdMap(_queueList);
+    _queueList.removeWhere((song) => manualSongIds.contains(queueIdMap[song]));
+    // Mezcla real sin canciones de titulo parecido; la actual se conserva.
+    final mixed = shuffleUnique(_queueList, keep: currentSong);
     _queueList
-      ..removeWhere((song) => manualSongIds.contains(queueIdMap[song]))
-      ..shuffle();
+      ..clear()
+      ..addAll(mixed);
 
     final newCurrentIndex = _queueList.indexWhere(
       (song) => _queueEntryIds.ensureId(song) == currentQueueEntryId,
