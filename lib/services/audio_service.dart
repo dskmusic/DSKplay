@@ -32,6 +32,7 @@ import 'package:dskplay/services/cloud_backup_service.dart';
 import 'package:dskplay/services/common_services.dart';
 import 'package:dskplay/services/data_manager.dart';
 import 'package:dskplay/services/download_foreground_service.dart';
+import 'package:dskplay/services/io_service.dart' show ChunkedHttpAudioSource;
 import 'package:dskplay/services/listening_stats_service.dart';
 import 'package:dskplay/services/playlists_manager.dart';
 import 'package:dskplay/services/podcast_manager.dart';
@@ -1909,6 +1910,12 @@ class DskPlayAudioHandler extends BaseAudioHandler {
       }
       if (preloadUrl != null && preloadUrl.isNotEmpty) {
         _preloadedYtIds.add(ytid);
+        final uri = Uri.tryParse(preloadUrl);
+        if (uri != null &&
+            uri.host.endsWith('googlevideo.com') &&
+            nextSong['isLive'] != true) {
+          unawaited(ChunkedHttpAudioSource.warm(uri, streamHeaders));
+        }
       }
     }
   }
@@ -4030,15 +4037,21 @@ class DskPlayAudioHandler extends BaseAudioHandler {
       final uri = Uri.parse(songUrl);
       final audioSource = AudioSource.uri(uri, tag: tag);
 
+      // Solo googlevideo: radios y podcasts no soportan (o no necesitan) rangos.
+      final chunked = uri.host.endsWith('googlevideo.com') &&
+              song['isLive'] != true
+          ? ChunkedHttpAudioSource(uri, headers: streamHeaders, tag: tag)
+          : audioSource;
+
       if (!sponsorBlockSupport.value) {
-        return audioSource;
+        return chunked;
       }
 
       final spbAudioSource = await checkIfSponsorBlockIsAvailable(
         audioSource,
         song['ytid'],
       );
-      return spbAudioSource ?? audioSource;
+      return spbAudioSource ?? chunked;
     } catch (e, stackTrace) {
       logger.log(
         'Error building audio source',

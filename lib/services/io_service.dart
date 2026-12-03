@@ -26,6 +26,7 @@ import 'package:dskplay/services/download_foreground_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart' show StreamAudioSource, StreamAudioResponse;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -194,6 +195,90 @@ Future<({Uint8List bytes, int total})?> _fetchRange(
     return total == null ? null : (bytes: res.bodyBytes, total: total);
   } catch (_) {
     return null;
+  }
+}
+
+/// Reproduccion por streaming con la misma idea que [downloadUriChunked]:
+/// googlevideo frena una peticion unica y larga (arranque lento, seek lento),
+/// pero sirve rapido trozos `Range` cortos. just_audio sirve esta fuente a
+/// ExoPlayer por un proxy local, y cada seek llega aqui como un `request`.
+class ChunkedHttpAudioSource extends StreamAudioSource {
+  ChunkedHttpAudioSource(this.uri, {this.headers = const {}, super.tag});
+
+  final Uri uri;
+  final Map<String, String> headers;
+
+  static const _chunk = 1 << 20;
+  // ponytail: lookahead fijo de 2 trozos; subirlo si la red rebufferea.
+  static const _lookahead = 2;
+
+  // Un unico cliente: reutiliza la conexion TLS en cada seek y cada cancion.
+  static final _client = http.Client();
+
+  // Primer trozo de las canciones que van a sonar a continuacion, por URL.
+  // ponytail: max 4 en memoria (~4 MiB); sin expiracion, la URL ya caduca sola.
+  static final _warm = <String, ({Uint8List bytes, int total})>{};
+
+  /// Baja el primer trozo de [uri] para que arrancar esa cancion no pida red.
+  static Future<void> warm(Uri uri, Map<String, String> headers) async {
+    final key = uri.toString();
+    if (_warm.containsKey(key)) return;
+    final r = await _fetchRange(_client, uri, headers, 0, _chunk - 1);
+    if (r == null) return;
+    _warm[key] = (bytes: r.bytes, total: r.total);
+    if (_warm.length > 4) _warm.remove(_warm.keys.first);
+  }
+
+  @override
+  Future<StreamAudioResponse> request([int? start, int? end]) async {
+    final from = start ?? 0;
+    final client = _client;
+    {
+      Future<Uint8List?> fetch(int s, int e) async {
+        for (var attempt = 0; attempt < 2; attempt++) {
+          final r = await _fetchRange(client, uri, headers, s, e);
+          if (r != null) return r.bytes;
+        }
+        return null;
+      }
+
+      // El primer trozo da el tamano total (Content-Range) que just_audio exige.
+      final first = (from == 0 ? _warm[uri.toString()] : null) ??
+          await _fetchRange(client, uri, headers, from, from + _chunk - 1);
+      if (first == null) throw HttpException('Range no soportado', uri: uri);
+      final total = first.total;
+      final stop = (end == null || end > total) ? total : end;
+
+      Stream<List<int>> body() async* {
+        {
+          final pending = <Future<Uint8List?>>[Future.value(first.bytes)];
+          var pos = from; // inicio del trozo que se va a emitir
+          var nextFetch = from + first.bytes.length;
+          while (pos < stop) {
+            while (pending.length < _lookahead + 1 && nextFetch < stop) {
+              final e = (nextFetch + _chunk < stop ? nextFetch + _chunk : stop) - 1;
+              pending.add(fetch(nextFetch, e));
+              nextFetch = e + 1;
+            }
+            final data = await pending.removeAt(0);
+            if (data == null || data.isEmpty) {
+              throw HttpException('Trozo perdido en $pos', uri: uri);
+            }
+            final take = pos + data.length > stop ? stop - pos : data.length;
+            yield take == data.length ? data : data.sublist(0, take);
+            pos += take;
+          }
+        }
+      }
+
+      return StreamAudioResponse(
+        sourceLength: total,
+        contentLength: stop - from,
+        offset: from,
+        stream: body(),
+        contentType: uri.queryParameters['mime'] ?? 'audio/mp4',
+      );
+    }
   }
 }
 
