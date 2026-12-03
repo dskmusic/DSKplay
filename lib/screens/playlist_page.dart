@@ -38,6 +38,7 @@ import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/utilities/offline_playlist_dialogs.dart';
 import 'package:dskplay/utilities/playlist_dialogs.dart';
 import 'package:dskplay/utilities/playlist_utils.dart';
+import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:dskplay/utilities/song_filtering.dart';
 import 'package:dskplay/utilities/sort_utils.dart';
 import 'package:dskplay/widgets/edit_playlist_dialog.dart';
@@ -732,14 +733,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
   }
 
   Future<void> _shufflePlaylist() async {
-    final songs = _playlist['list'] as List? ?? [];
-    if (songs.isEmpty) return;
-    final shuffled = List<Map>.from(songs.whereType<Map>())..shuffle();
-    await audioHandler.addPlaylistToQueue(
-      shuffled,
-      replace: true,
-      startIndex: 0,
-    );
+    await shuffleAndPlay(_playlist['list'] as List? ?? []);
   }
 
   Widget _buildExportButton() {
