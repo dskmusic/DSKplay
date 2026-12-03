@@ -15,6 +15,7 @@ import 'package:dskplay/services/router_service.dart';
 import 'package:dskplay/utilities/artwork_provider.dart';
 import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/utilities/playlist_image_picker.dart';
+import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -548,11 +549,7 @@ Future<void> handlePlayShortcut(Uri uri) async {
         }
         unawaited(_showPlayer());
         if (kind == 'artist_radio') {
-          await audioHandler.addPlaylistToQueue(
-            songs..shuffle(),
-            replace: true,
-            startIndex: 0,
-          );
+          await shuffleAndPlay(songs);
         } else {
           final startYtid = q['start'];
           final startIndex = startYtid == null

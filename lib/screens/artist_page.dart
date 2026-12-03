@@ -29,6 +29,7 @@ import 'package:dskplay/services/router_service.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/app_utils.dart';
 import 'package:dskplay/utilities/flutter_toast.dart';
+import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:dskplay/widgets/artist_shelf.dart';
 import 'package:dskplay/widgets/mini_player_bottom_space.dart';
 import 'package:dskplay/widgets/playlist_cube.dart';
@@ -304,7 +305,23 @@ class _ArtistPageState extends State<ArtistPage> {
   Future<void> _playArtist({bool shuffle = false}) async {
     _isLoadingCatalog.value = true;
     try {
-      final catalog = await _loadCatalog();
+      var catalog = await _loadCatalog();
+      // Para mezclar hace falta el catalogo completo: si el cacheado esta
+      // marcado como incompleto o vacio, se vuelve a pedir a la red.
+      if (shuffle &&
+          catalog?['isCatalogComplete'] == false &&
+          !offlineMode.value) {
+        catalog =
+            await getPlaylistInfoForWidget(
+              _resolvedArtistId,
+              isArtist: true,
+              artistName: _artistTitle,
+              artistImage: _artist?['image']?.toString(),
+              preferredVerified: _artist?['isVerifiedArtist'] == true,
+              forceRefresh: true,
+            ) ??
+            catalog;
+      }
       if (!mounted) return;
 
       final songs = catalog?['list'] as List? ?? const [];
@@ -314,11 +331,7 @@ class _ArtistPageState extends State<ArtistPage> {
       }
 
       if (shuffle) {
-        await audioHandler.addPlaylistToQueue(
-          List<Map>.from(songs.whereType<Map>())..shuffle(),
-          replace: true,
-          startIndex: 0,
-        );
+        await shuffleAndPlay(songs);
       } else {
         await audioHandler.playPlaylistSong(playlist: catalog, songIndex: 0);
       }

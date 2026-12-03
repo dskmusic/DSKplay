@@ -19,7 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
-import 'package:dskplay/main.dart';
+import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 
@@ -35,15 +35,7 @@ class ShufflePlayButton extends StatelessWidget {
       iconSize: 24,
       tooltip: 'Shuffle play',
       onPressed: () async {
-        if (songs.isEmpty) return;
-        final shuffledSongs = List<Map>.from(songs.whereType<Map>());
-        if (shuffledSongs.isEmpty) return;
-        shuffledSongs.shuffle();
-        await audioHandler.addPlaylistToQueue(
-          shuffledSongs,
-          replace: true,
-          startIndex: 0,
-        );
+        await shuffleAndPlay(songs);
       },
     );
   }
