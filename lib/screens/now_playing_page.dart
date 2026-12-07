@@ -196,6 +196,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                   : shareSongFlow(context, mediaItemToMap(metadata), ytid!),
               tooltip: context.l10n!.share,
             ),
+          buildSleepTimerButton(context, colorScheme, 26),
           // El cast lo resuelve el lado nativo de Android (Chromecast + DLNA):
           // en cualquier otra plataforma el boton no llevaria a ningun sitio.
           if (defaultTargetPlatform == TargetPlatform.android)

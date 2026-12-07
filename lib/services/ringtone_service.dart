@@ -39,7 +39,7 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
     return;
   }
 
-  final src = await _resolveSource(context, nav, song);
+  final src = await resolveAudioSource(context, nav, song);
   String? work; // copia de trabajo del editor, si la hubo
   try {
     if (src.path == null || !await File(src.path!).exists()) {
@@ -97,11 +97,17 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
 
 /// "Editar audio": recorta/quita, cambia velocidad, volumen, fundidos, etc. y
 /// guarda una copia en la carpeta de descargas, sin tocar el original.
-Future<void> editSongAudio(BuildContext context, dynamic song) async {
+Future<void> editSongAudio(
+  BuildContext context,
+  dynamic song, {
+  Duration? start,
+  Duration? end,
+}) async {
   final nav = Navigator.of(context, rootNavigator: true);
-  final src = await _resolveSource(context, nav, song);
+  final src = await resolveAudioSource(context, nav, song);
   if (!context.mounted) return;
-  await _editFromSource(context, nav, src, _titleOf(song));
+  await _editFromSource(context, nav, src, _titleOf(song),
+      start: start, end: end);
 }
 
 /// "Grabar" (biblioteca): graba con el micrófono y lleva la toma al editor,
@@ -127,6 +133,8 @@ Future<void> _editFromSource(
   ({String? path, bool temp}) src,
   String title, {
   bool isRecording = false,
+  Duration? start,
+  Duration? end,
 }) async {
   String? tempOut;
   String? work; // copia de trabajo del editor, si la hubo
@@ -144,6 +152,8 @@ Future<void> _editFromSource(
           title: title,
           forRingtone: false,
           sourceIsUnsaved: isRecording,
+          initialStart: start,
+          initialEnd: end,
         ),
       ),
     );
@@ -240,7 +250,7 @@ Future<T> _busy<T>(
 /// Cualquier cancion con un fichero en disco se usa tal cual. No basta mirar
 /// isLocalFile: las entradas de la Maquina del tiempo (estadisticas) conservan
 /// audioPath pero no ese indicador, y se intentaban bajar de YouTube.
-Future<({String? path, bool temp})> _resolveSource(
+Future<({String? path, bool temp})> resolveAudioSource(
   BuildContext context,
   NavigatorState nav,
   dynamic song,
