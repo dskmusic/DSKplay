@@ -16,8 +16,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-const _rate = 4000; // Hz del PCM auxiliar: sobra para dibujar la onda.
-const _mipStep = 64; // muestras por valor del nivel "lejos" de la onda.
+const waveRate = 4000; // Hz del PCM auxiliar: sobra para dibujar la onda.
+const waveMipStep = 64; // muestras por valor del nivel "lejos" de la onda.
 const _minSel = Duration(milliseconds: 500);
 const _minView = Duration(seconds: 2);
 
@@ -25,12 +25,12 @@ const _minView = Duration(seconds: 2);
 String? _lastSaveDir;
 
 /// Decodifica [path] a PCM mono de baja frecuencia. Null si ffmpeg falla.
-Future<Int16List?> _decode(String path) async {
+Future<Int16List?> decodeWaveform(String path) async {
   final tmp = await getTemporaryDirectory();
   final raw = File('${tmp.path}/ringtone_wave.raw');
   try {
     final session = await FFmpegKit.executeWithArguments([
-      '-y', '-i', path, '-vn', '-ac', '1', '-ar', '$_rate', '-f', 's16le',
+      '-y', '-i', path, '-vn', '-ac', '1', '-ar', '$waveRate', '-f', 's16le',
       raw.path,
     ]);
     if (!ReturnCode.isSuccess(await session.getReturnCode())) return null;
@@ -294,6 +294,8 @@ class RingtoneTrimPage extends StatefulWidget {
     required this.title,
     this.forRingtone = true,
     this.sourceIsUnsaved = false,
+    this.initialStart,
+    this.initialEnd,
     super.key,
   });
 
@@ -302,6 +304,8 @@ class RingtoneTrimPage extends StatefulWidget {
   final bool forRingtone;
   /// El audio de partida es una grabacion que no existe en ningun otro sitio.
   final bool sourceIsUnsaved;
+  /// Seleccion inicial (p. ej. el tramo del bucle A-B).
+  final Duration? initialStart, initialEnd;
 
   @override
   State<RingtoneTrimPage> createState() => _RingtoneTrimPageState();
@@ -322,7 +326,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
   final _endCtl = TextEditingController();
 
   Int16List? _samples;
-  Int16List? _mip; // maximos de _mipStep muestras
+  Int16List? _mip; // maximos de waveMipStep muestras
   int _top = 1;
   Duration _total = Duration.zero;
   bool _failed = false;
@@ -405,7 +409,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     super.initState();
     // Que no suene la musica de fondo mientras se edita.
     unawaited(audioHandler.pause());
-    _decode(widget.path).then(_onDecoded);
+    decodeWaveform(widget.path).then(_onDecoded);
     // Mientras se prepara el wav se puede preescuchar el original.
     _player.setFilePath(widget.path).catchError((Object e) {
       logger.log('ringtone preview load failed', error: e);
@@ -463,11 +467,11 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
   void _onDecoded(Int16List? s) {
     if (!mounted) return;
     if (s == null) return setState(() => _failed = true);
-    final mip = Int16List((s.length / _mipStep).ceil());
+    final mip = Int16List((s.length / waveMipStep).ceil());
     var top = 1;
     for (var i = 0; i < mip.length; i++) {
       var m = 0;
-      for (var j = i * _mipStep; j < math.min((i + 1) * _mipStep, s.length); j++) {
+      for (var j = i * waveMipStep; j < math.min((i + 1) * waveMipStep, s.length); j++) {
         m = math.max(m, s[j].abs());
       }
       mip[i] = math.min(m, 32767);
@@ -477,7 +481,12 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       _samples = s;
       _mip = mip;
       _top = top;
-      _total = Duration(milliseconds: s.length * 1000 ~/ _rate);
+      _total = Duration(milliseconds: s.length * 1000 ~/ waveRate);
+      final t = math.max(1, _total.inMilliseconds);
+      if (widget.initialStart != null && widget.initialEnd != null) {
+        _a = (widget.initialStart!.inMilliseconds / t).clamp(0.0, 1.0);
+        _b = (widget.initialEnd!.inMilliseconds / t).clamp(_a + _minGap, 1.0);
+      }
       _syncFields();
     });
   }
@@ -992,7 +1001,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       _removeInside = false;
       _resetFx();
     });
-    final s = await _decode(path);
+    final s = await decodeWaveform(path);
     if (!mounted) return;
     _onDecoded(s);
     try {
@@ -1206,7 +1215,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                           height: 160,
                           width: double.infinity,
                           child: CustomPaint(
-                            painter: _WavePainter(
+                            painter: WavePainter(
                               samples: _samples!,
                               mip: _mip!,
                               top: _top,
@@ -1894,8 +1903,8 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
   );
 }
 
-class _WavePainter extends CustomPainter {
-  _WavePainter({
+class WavePainter extends CustomPainter {
+  WavePainter({
     required this.samples,
     required this.mip,
     required this.top,
@@ -1924,7 +1933,7 @@ class _WavePainter extends CustomPainter {
     final mid = size.height / 2;
     final span = (ve - vs) * n; // muestras visibles
     final perBar = span / size.width * step;
-    final useMip = perBar >= _mipStep * 2;
+    final useMip = perBar >= waveMipStep * 2;
     final paint = Paint()
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
@@ -1934,8 +1943,8 @@ class _WavePainter extends CustomPainter {
       final i1 = math.max(i0 + 1, (i0 + perBar).ceil());
       var m = 0;
       if (useMip) {
-        final j1 = math.min(mip.length, (i1 / _mipStep).ceil());
-        for (var j = i0 ~/ _mipStep; j < j1; j++) {
+        final j1 = math.min(mip.length, (i1 / waveMipStep).ceil());
+        for (var j = i0 ~/ waveMipStep; j < j1; j++) {
           m = math.max(m, mip[j]);
         }
       } else {
@@ -1977,7 +1986,7 @@ class _WavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WavePainter old) =>
+  bool shouldRepaint(WavePainter old) =>
       old.a != a ||
       old.b != b ||
       old.vs != vs ||

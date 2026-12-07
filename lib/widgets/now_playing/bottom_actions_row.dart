@@ -29,6 +29,7 @@ import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/utilities/mediaitem.dart';
 import 'package:dskplay/utilities/playlist_dialogs.dart';
 import 'package:dskplay/widgets/confirmation_dialog.dart';
+import 'package:dskplay/widgets/now_playing/ab_loop.dart';
 import 'package:dskplay/widgets/queue_list_view.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
@@ -132,7 +133,13 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
           // library rows), just not duplicated in this bar anymore.
           if (!isRadioStation)
             _buildPlaybackSpeedButton(context, colorScheme, responsiveIconSize),
-          _buildSleepTimerButton(context, colorScheme, responsiveIconSize),
+          if (!isRadioStation)
+            buildAbLoopButton(
+              context,
+              colorScheme,
+              responsiveIconSize,
+              mediaItemToMap(widget.metadata),
+            ),
           if (!offlineMode.value && !isRadioStation)
             _buildSimpleActionButton(
               context: context,
@@ -300,53 +307,6 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
     );
   }
 
-  Widget _buildSleepTimerButton(
-    BuildContext context,
-    ColorScheme colorScheme,
-    double size,
-  ) {
-    return ValueListenableBuilder<Duration?>(
-      valueListenable: sleepTimerNotifier,
-      builder: (_, value, __) {
-        final isActive = value != null;
-        return IconButton(
-          icon: Icon(
-            isActive
-                ? FluentIcons.timer_24_filled
-                : FluentIcons.timer_24_regular,
-            color: isActive
-                ? colorScheme.primary
-                : colorScheme.onSurfaceVariant,
-          ),
-          iconSize: size,
-          tooltip: context.l10n!.sleepTimer,
-          style: IconButton.styleFrom(
-            backgroundColor: isActive
-                ? colorScheme.primary.withValues(alpha: 0.15)
-                : Colors.transparent,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: () {
-            if (isActive) {
-              audioHandler.cancelSleepTimer();
-              sleepTimerNotifier.value = null;
-              showToast(
-                context,
-                context.l10n!.sleepTimerCancelled,
-                duration: const Duration(seconds: 1, milliseconds: 500),
-              );
-            } else {
-              _showSleepTimerDialog(context);
-            }
-          },
-        );
-      },
-    );
-  }
-
   Widget _buildPlaybackSpeedButton(
     BuildContext context,
     ColorScheme colorScheme,
@@ -393,6 +353,51 @@ String _formatSpeed(double speed) => speed == speed.roundToDouble()
     ? speed.toStringAsFixed(0)
     : speed.toStringAsFixed(1);
 
+/// Boton del temporizador (ahora en la barra superior del reproductor).
+Widget buildSleepTimerButton(
+  BuildContext context,
+  ColorScheme colorScheme,
+  double size,
+) {
+    return ValueListenableBuilder<Duration?>(
+      valueListenable: sleepTimerNotifier,
+      builder: (_, value, __) {
+        final isActive = value != null;
+        return IconButton(
+          icon: Icon(
+            isActive
+                ? FluentIcons.timer_24_filled
+                : FluentIcons.timer_24_regular,
+          ),
+          iconSize: size,
+          tooltip: context.l10n!.sleepTimer,
+          // Mismo diseño que el resto de botones de la barra superior.
+          style: IconButton.styleFrom(
+            backgroundColor: isActive
+                ? colorScheme.primaryContainer
+                : colorScheme.surfaceContainerHighest,
+            foregroundColor: isActive ? colorScheme.onPrimaryContainer : null,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: () {
+            if (isActive) {
+              audioHandler.cancelSleepTimer();
+              sleepTimerNotifier.value = null;
+              showToast(
+                context,
+                context.l10n!.sleepTimerCancelled,
+                duration: const Duration(seconds: 1, milliseconds: 500),
+              );
+            } else {
+              _showSleepTimerDialog(context);
+            }
+          },
+        );
+      },
+    );
+}
 const _minCustomSpeed = 0.1;
 const _maxCustomSpeed = 10.0;
 
