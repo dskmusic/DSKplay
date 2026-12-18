@@ -2,7 +2,9 @@ package com.dskmusic.dskplay.cast
 
 import android.content.Context
 import android.os.Handler
+import android.net.wifi.WifiManager
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 
@@ -380,13 +382,52 @@ class CastController(private val context: Context) {
         }
     }
 
+    // Mientras se castea el movil no reproduce audio, asi que nadie mantiene la
+    // CPU ni la wifi despiertas: con la app en segundo plano el sondeo y las
+    // peticiones de red del salto a la siguiente pista quedaban congelados.
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    @Suppress("DEPRECATION")
+    private fun acquireLocks() {
+        try {
+            if (wakeLock == null) {
+                val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dskplay:cast").apply {
+                    setReferenceCounted(false)
+                    acquire(6L * 60 * 60 * 1000) // tope de seguridad: 6h
+                }
+            }
+            if (wifiLock == null) {
+                val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "dskplay:cast").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (e: Exception) {
+            CastLog.w(TAG, "no se pudieron tomar los locks: " + e.message)
+        }
+    }
+
+    private fun releaseLocks() {
+        try {
+            wakeLock?.takeIf { it.isHeld }?.release()
+            wifiLock?.takeIf { it.isHeld }?.release()
+        } catch (_: Exception) {}
+        wakeLock = null
+        wifiLock = null
+    }
+
     private fun startPolling() {
+        acquireLocks()
         if (isPolling) return
         isPolling = true
         main.postDelayed(pollRunnable, POLL_MS)
     }
 
     private fun stopPolling() {
+        releaseLocks()
         isPolling = false
         main.removeCallbacks(pollRunnable)
     }
