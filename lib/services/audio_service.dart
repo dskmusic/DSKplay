@@ -3925,6 +3925,9 @@ class DskPlayAudioHandler extends BaseAudioHandler {
 
     unawaited(
       Future.microtask(() async {
+        // Calienta la cache de la URL normal: _playFromQueue la resuelve antes
+        // de llegar al cast y, en frio, son segundos con la tele parada.
+        await fetchSongStreamUrl(ytid, false);
         final url = await fetchCastStreamUrl(ytid, false, preferSmall: true);
         if (url == null) return;
         await remuxForCast(

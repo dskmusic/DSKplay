@@ -909,6 +909,15 @@ Future<String?> fetchCastStreamUrl(
 }) async {
   try {
     if (songId.isEmpty) return null;
+    // El prefetch de la siguiente pista ya la resolvio: reutilizarla ahorra
+    // varios segundos justo en el hueco en que la tele esta parada.
+    final memoKey = '$songId|$preferSmall';
+    final memo = _castUrlMemo[memoKey];
+    if (!isLive &&
+        memo != null &&
+        DateTime.now().difference(memo.$2) < const Duration(minutes: 30)) {
+      return memo.$1;
+    }
     if (isLive) {
       final hlsUrl = (await NewPipe.streams(songId)).hlsUrl;
       return hlsUrl.isEmpty ? null : hlsUrl;
@@ -928,10 +937,13 @@ Future<String?> fetchCastStreamUrl(
               s.codec.toLowerCase().contains('aac'),
         )
         .toList();
-    if (aac.isNotEmpty) return (preferSmall ? aac.last : aac.first).url;
-
     // Sin AAC disponible, mejor mandar algo que no mandar nada.
-    return selectAudioOnlyStreamForQuality(sorted).url;
+    final url = aac.isNotEmpty
+        ? (preferSmall ? aac.last : aac.first).url
+        : selectAudioOnlyStreamForQuality(sorted).url;
+    if (_castUrlMemo.length > 8) _castUrlMemo.clear();
+    _castUrlMemo[memoKey] = (url, DateTime.now());
+    return url;
   } catch (e, stackTrace) {
     logger.log(
       'Error in fetchCastStreamUrl for $songId:',
@@ -941,6 +953,8 @@ Future<String?> fetchCastStreamUrl(
     return null;
   }
 }
+
+final Map<String, (String, DateTime)> _castUrlMemo = {};
 
 final Set<http.Client> _castRemuxClients = {};
 int _castRemuxGeneration = 0;
