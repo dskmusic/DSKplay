@@ -78,3 +78,4 @@ CREAR BACKUP.pyw
 packages/**/*.dart.bak
 packages/**/*.tu_version_actual
 *.rar
+contexto_arreglos.md
