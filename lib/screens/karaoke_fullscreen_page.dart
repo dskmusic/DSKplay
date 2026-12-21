@@ -19,7 +19,12 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/services/lyrics_export_service.dart';
 import 'package:dskplay/services/lyrics_manager.dart';
+import 'package:dskplay/services/lyrics_translation_service.dart';
+import 'package:dskplay/utilities/flutter_toast.dart';
+import 'package:dskplay/widgets/now_playing/now_playing_artwork.dart'
+    show exportLyricsToPdfFlow;
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/widgets/now_playing/karaoke_color_dialog.dart';
 import 'package:dskplay/widgets/now_playing/karaoke_lyrics_view.dart';
@@ -28,6 +33,7 @@ import 'package:dskplay/widgets/position_slider.dart';
 import 'package:dskplay/widgets/seasonal_decor.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 // Fullscreen lyrics view, mainly meant for karaoke mode: keeps the screen
@@ -38,10 +44,14 @@ class KaraokeFullscreenPage extends StatefulWidget {
     super.key,
     required this.result,
     required this.karaokeEnabled,
+    this.title = '',
+    this.artist = '',
   });
 
   final LyricsResult result;
   final bool karaokeEnabled;
+  final String title;
+  final String artist;
 
   @override
   State<KaraokeFullscreenPage> createState() => _KaraokeFullscreenPageState();
@@ -52,6 +62,60 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
       widget.karaokeEnabled && widget.result.hasSyncedLyrics;
 
   double _previousDecor = 1;
+
+  // Letra traducida (null = mostrando el original).
+  LyricsResult? _translated;
+  bool _translating = false;
+
+  LyricsResult get _shown => _translated ?? widget.result;
+
+  Future<void> _toggleTranslate() async {
+    if (_translated != null) {
+      setState(() => _translated = null);
+      return;
+    }
+    if (_translating) return;
+    setState(() => _translating = true);
+    try {
+      final synced = widget.result.syncedLines;
+      final lines = synced != null
+          ? [for (final l in synced) l.text]
+          : widget.result.plainText.split('\n');
+      final out = await translateLinesToSpanish(lines);
+      if (!mounted) return;
+      if (out == null) {
+        showToast(context, 'Idioma no soportado para traducir');
+      } else {
+        setState(() {
+          _translated = LyricsResult(
+            plainText: out.join('\n'),
+            source: widget.result.source,
+            syncedLines: synced == null
+                ? null
+                : [
+                    for (var i = 0; i < synced.length; i++)
+                      LyricLine(synced[i].timestamp, out[i]),
+                  ],
+          );
+        });
+      }
+    } on LyricsAlreadySpanish {
+      if (mounted) showToast(context, 'La letra ya está en español');
+    } catch (_) {
+      if (mounted) {
+        showToast(context, 'No se pudo traducir (¿sin conexión para el modelo?)');
+      }
+    } finally {
+      if (mounted) setState(() => _translating = false);
+    }
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(
+      ClipboardData(text: '${_shown.plainText}\n\n$lyricsFooter'),
+    );
+    if (mounted) showToast(context, 'Letra copiada');
+  }
 
   @override
   void initState() {
@@ -81,13 +145,13 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
           children: [
             Positioned.fill(
               child: _karaokeEnabled
-                  ? KaraokeLyricsView(lines: widget.result.syncedLines!)
+                  ? KaraokeLyricsView(lines: _shown.syncedLines!)
                   : SingleChildScrollView(
                       padding: const EdgeInsets.all(32),
                       physics: const BouncingScrollPhysics(),
                       child: Center(
                         child: Text(
-                          widget.result.plainText,
+                          _shown.plainText,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 22,
@@ -105,6 +169,45 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
               child: _CircleIconButton(
                 icon: FluentIcons.dismiss_24_regular,
                 onTap: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 8,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 8,
+                children: [
+                  _translating
+                      ? const SizedBox(
+                          width: 42,
+                          height: 42,
+                          child: Padding(
+                            padding: EdgeInsets.all(10),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : _CircleIconButton(
+                          icon: _translated != null
+                              ? FluentIcons.translate_24_filled
+                              : FluentIcons.translate_24_regular,
+                          onTap: _toggleTranslate,
+                        ),
+                  _CircleIconButton(
+                    icon: FluentIcons.copy_24_regular,
+                    onTap: _copy,
+                  ),
+                  _CircleIconButton(
+                    icon: FluentIcons.document_pdf_24_regular,
+                    onTap: () => exportLyricsToPdfFlow(
+                      context,
+                      title: widget.title,
+                      artist: widget.artist,
+                      lyrics: _shown.plainText,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (widget.result.hasSyncedLyrics)

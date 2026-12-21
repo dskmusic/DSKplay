@@ -215,6 +215,12 @@ final bluetoothMediaControlsEnabled = ValueNotifier<bool>(
   Hive.box('settings').get('bluetoothMediaControlsEnabled', defaultValue: true),
 );
 
+/// Motor de traduccion de letras: 0 automatico (Google y respaldo ML Kit),
+/// 1 solo Google, 2 solo ML Kit (offline).
+final translationEngine = ValueNotifier<int>(
+  Hive.box('settings').get('translationEngine', defaultValue: 0),
+);
+
 Locale languageSetting = getLocaleFromLanguageCode(
   Hive.box(
         'settings',
@@ -379,6 +385,7 @@ void reloadSettingsFromStorage() {
   equalizerBandGains.value = _readEqualizerGains();
   volumeNormalizationEnabled.value = read('volumeNormalizationEnabled', false);
   bluetoothMediaControlsEnabled.value = read('bluetoothMediaControlsEnabled', true);
+  translationEngine.value = read('translationEngine', 0);
   karaokeBackgroundColor.value = Color(
     read('karaokeBackgroundColor', karaokeDefaultBackgroundColor.toARGB32()),
   );

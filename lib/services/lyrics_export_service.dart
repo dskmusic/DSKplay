@@ -25,6 +25,12 @@ import 'package:dskplay/main.dart' show logger;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+const lyricsFooter = 'DSK Play - Made with ❤️ by DSK';
+
+// ponytail: corazon vectorial porque la fuente base del PDF no tiene el emoji.
+const _heartSvg =
+    '<svg viewBox="0 0 24 24"><path fill="#e53935" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
 String sanitizeFileNameForExport(String name) {
   final sanitized = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
   return sanitized.isEmpty ? 'lyrics' : sanitized;
@@ -67,6 +73,30 @@ Future<String?> exportLyricsAsPdf({
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(40),
+        footer: (context) => pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 12),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              pw.Text(
+                'DSK Play - Made with ',
+                style: const pw.TextStyle(
+                  fontSize: 9,
+                  color: PdfColors.grey700,
+                ),
+              ),
+              pw.SvgImage(svg: _heartSvg, width: 9, height: 9),
+              pw.Text(
+                ' by DSK',
+                style: const pw.TextStyle(
+                  fontSize: 9,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
+          ),
+        ),
         build: (context) => [
           centeredBlock(
             pw.Text(

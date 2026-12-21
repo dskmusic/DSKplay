@@ -32,6 +32,7 @@ import 'package:dskplay/services/download_notification_service.dart';
 import 'package:dskplay/services/io_service.dart';
 import 'package:dskplay/services/lyrics_export_service.dart';
 import 'package:dskplay/services/lyrics_manager.dart';
+import 'package:dskplay/services/lyrics_translation_service.dart';
 import 'package:dskplay/services/podcast_download_service.dart';
 import 'package:dskplay/services/podcast_manager.dart';
 import 'package:dskplay/services/settings_manager.dart';
@@ -538,6 +539,34 @@ class _LyricsBackContent extends StatefulWidget {
 class _LyricsBackContentState extends State<_LyricsBackContent> {
   late Future<LyricsResult?> _lyricsFuture;
   bool _karaokeEnabled = false;
+  LyricsResult? _translated;
+  bool _translating = false;
+
+  Future<void> _toggleTranslate(LyricsResult original) async {
+    if (_translated != null) {
+      setState(() => _translated = null);
+      return;
+    }
+    if (_translating) return;
+    setState(() => _translating = true);
+    try {
+      final t = await translateLyricsResult(original);
+      if (!mounted) return;
+      if (t == null) {
+        showToast(context, 'Idioma no soportado para traducir');
+      } else {
+        setState(() => _translated = t);
+      }
+    } on LyricsAlreadySpanish {
+      if (mounted) showToast(context, 'La letra ya está en español');
+    } catch (_) {
+      if (mounted) {
+        showToast(context, 'No se pudo traducir (¿sin conexión para el modelo?)');
+      }
+    } finally {
+      if (mounted) setState(() => _translating = false);
+    }
+  }
 
   // Keyed by ytid so switching tabs and coming back to the same song (or
   // even a full rebuild of this widget) reuses whatever was already
@@ -569,6 +598,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
         songId: widget.metadata.extras?['ytid'] as String?,
       );
       _karaokeEnabled = false;
+      _translated = null;
     }
   }
 
@@ -583,6 +613,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
         setState(() {
           _lyricsFuture = Future.value(cleaned);
           _karaokeEnabled = cleaned.hasSyncedLyrics;
+          _translated = null;
         });
       },
     );
@@ -607,14 +638,15 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
     ColorScheme colorScheme,
     LyricsResult? result,
   ) {
-    final plainText = result?.plainText;
+    final shown = _translated ?? result;
+    final plainText = shown?.plainText;
     final hasSynced = result?.hasSyncedLyrics ?? false;
     final showKaraoke = _karaokeEnabled && hasSynced;
 
     return Stack(
       children: [
         if (showKaraoke)
-          KaraokeLyricsView(lines: result!.syncedLines!)
+          KaraokeLyricsView(lines: shown!.syncedLines!)
         else
           SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -662,6 +694,43 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
           ),
         if (result != null)
           Positioned(
+            left: 0,
+            right: 0,
+            top: 8,
+            child: Center(
+              child: Tooltip(
+                message: 'Traducir al español',
+                child: Material(
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.85,
+                  ),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _toggleTranslate(result),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _translating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              _translated != null
+                                  ? FluentIcons.translate_24_filled
+                                  : FluentIcons.translate_24_regular,
+                              size: 18,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (result != null)
+          Positioned(
             left: 8,
             top: 8,
             child: Tooltip(
@@ -678,6 +747,8 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
                       builder: (_) => KaraokeFullscreenPage(
                         result: result,
                         karaokeEnabled: showKaraoke,
+                        title: widget.metadata.title,
+                        artist: widget.metadata.artist ?? '',
                       ),
                     ),
                   ),
@@ -765,7 +836,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
                 borderRadius: BorderRadius.circular(8),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
-                  onTap: () => _exportLyricsToPdf(
+                  onTap: () => exportLyricsToPdfFlow(
                     context,
                     title: widget.metadata.title,
                     artist: widget.metadata.artist ?? '',
@@ -826,7 +897,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
   }
 }
 
-Future<void> _exportLyricsToPdf(
+Future<void> exportLyricsToPdfFlow(
   BuildContext context, {
   required String title,
   required String artist,
