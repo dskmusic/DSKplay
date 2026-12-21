@@ -166,6 +166,32 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
+        ValueListenableBuilder<int>(
+          valueListenable: translationEngine,
+          builder: (_, value, __) {
+            return CustomBar(
+              'Traducción de letras',
+              FluentIcons.translate_24_regular,
+              description:
+                  'Automático usa Google y, si falla o no hay red, ML Kit '
+                  '(sin conexión)',
+              trailing: DropdownButton<int>(
+                value: value,
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('Automático')),
+                  DropdownMenuItem(value: 1, child: Text('Google')),
+                  DropdownMenuItem(value: 2, child: Text('ML Kit')),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  addOrUpdateData<int>('settings', 'translationEngine', v);
+                  translationEngine.value = v;
+                },
+              ),
+            );
+          },
+        ),
         CustomBar(
           context.l10n!.dynamicColor,
           FluentIcons.toggle_left_24_regular,
