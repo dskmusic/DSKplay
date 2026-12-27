@@ -80,7 +80,7 @@ class _BackupSectionState extends State<BackupSection> {
   }
 
   String _formatTimestamp(DateTime? value) {
-    if (value == null) return 'Nunca respaldado';
+    if (value == null) return appL10n.uiNeverBackedUp;
     final local = value.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(local.day)}/${two(local.month)}/${local.year} '
@@ -233,13 +233,13 @@ class _BackupSectionState extends State<BackupSection> {
     final code = cloudBackupService.deviceCode;
     if (code == null) return;
     await Clipboard.setData(ClipboardData(text: code));
-    if (mounted) showToast(context, 'Código copiado');
+    if (mounted) showToast(context, appL10n.uiCodeCopied);
   }
 
   Future<void> _restoreFromCode() => _run(actionKey: 'code_restore', () async {
     final code = _codeController.text.trim();
     if (code.isEmpty) {
-      return (message: 'Introduce un código de recuperación', success: false);
+      return (message: appL10n.uiEnterRecoveryCode, success: false);
     }
     final data = (await cloudBackupService.downloadBackup(code: code)).data;
     if (data == null) {
@@ -278,22 +278,22 @@ class _BackupSectionState extends State<BackupSection> {
           trailing: _spinnerFor('local_restore'),
         ),
         CustomBar(
-          'Respaldo en la nube',
+          appL10n.uiCloudBackup,
           FluentIcons.cloud_sync_24_regular,
           description: _formatCloudDescription(),
           onTap: _busy ? null : _backupCloud,
           trailing: _spinnerFor('cloud_backup'),
         ),
         CustomBar(
-          'Restaurar desde la nube',
+          appL10n.uiRestoreFromCloud,
           FluentIcons.cloud_add_24_regular,
           onTap: _busy ? null : _restoreCloud,
           trailing: _spinnerFor('cloud_restore'),
         ),
         CustomBar(
-          'Tu código de recuperación',
+          appL10n.uiYourRecoveryCode,
           FluentIcons.key_24_regular,
-          description: cloudBackupService.deviceCode ?? 'No disponible aún',
+          description: cloudBackupService.deviceCode ?? appL10n.uiNotAvailableYet,
           onTap: cloudBackupService.deviceCode == null ? null : _copyDeviceCode,
           trailing: const Icon(FluentIcons.copy_24_regular),
         ),
@@ -304,8 +304,8 @@ class _BackupSectionState extends State<BackupSection> {
               Expanded(
                 child: TextField(
                   controller: _codeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Restaurar con código',
+                  decoration: InputDecoration(
+                    labelText: appL10n.uiRestoreWithCode,
                     isDense: true,
                   ),
                   enabled: !_busy,
@@ -314,7 +314,7 @@ class _BackupSectionState extends State<BackupSection> {
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: _busy ? null : _restoreFromCode,
-                child: const Text('Restaurar'),
+                child: Text(appL10n.uiRestore),
               ),
             ],
           ),
@@ -322,10 +322,7 @@ class _BackupSectionState extends State<BackupSection> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Text(
-            'El respaldo en la nube usa un identificador anónimo y '
-            'aleatorio: no recopila tu nombre, correo ni ningún otro dato '
-            'personal. Guarda tu código de recuperación si quieres poder '
-            'restaurar tras borrar los datos de la app o reinstalarla.',
+            appL10n.uiCloudPrivacy,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),

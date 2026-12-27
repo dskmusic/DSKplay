@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -78,18 +79,27 @@ const _fadeIn = Duration(seconds: 3);
 /// [seasonForDate] y su `case` en [_DecorPainter.paint] con su pintor.
 /// El orden de los valores es el del menu: calendario de enero a diciembre.
 enum Season {
-  none('Ninguna'),
-  newYear('Año Nuevo'),
-  epiphany('Reyes'),
-  valentines('San Valentín'),
-  musicDay('Día de la Música'),
-  halloween('Halloween'),
-  christmas('Navidad'),
-  birthday('Cumpleaños');
+  none,
+  newYear,
+  epiphany,
+  valentines,
+  musicDay,
+  halloween,
+  christmas,
+  birthday;
 
-  const Season(this.label);
+  
 
-  final String label;
+  String get label => switch (this) {
+    none => appL10n.uiNone,
+    newYear => appL10n.uiNewYear,
+    epiphany => appL10n.uiEpiphany,
+    valentines => appL10n.uiValentines,
+    musicDay => appL10n.uiMusicDay,
+    halloween => appL10n.uiHalloween,
+    christmas => appL10n.uiChristmas,
+    birthday => appL10n.uiBirthday,
+  };
 }
 
 /// Cumpleaños de la familia, en formato mes*100+dia. Van todos a la misma
@@ -324,7 +334,7 @@ Future<void> showSeasonalDecorPicker(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Decoración de temporada'),
+      title: Text(appL10n.uiSeasonalDecor),
       content: SingleChildScrollView(
         child: ValueListenableBuilder<Season?>(
           valueListenable: seasonOverride,
@@ -345,7 +355,7 @@ Future<void> showSeasonalDecorPicker(BuildContext context) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                option(null, 'Automática (hoy: ${auto.label})'),
+                option(null, appL10n.uiAutomaticToday(auto.label)),
                 const Divider(height: 1),
                 for (final s in Season.values) option(s, s.label),
               ],
@@ -359,11 +369,11 @@ Future<void> showSeasonalDecorPicker(BuildContext context) {
             setSeasonOverride(null);
             Navigator.pop(context);
           },
-          child: const Text('Restaurar original'),
+          child: Text(appL10n.uiRestoreOriginal),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cerrar'),
+          child: Text(appL10n.uiClose),
         ),
       ],
     ),

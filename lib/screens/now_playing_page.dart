@@ -247,9 +247,9 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('¿Detener y cerrar?'),
-        content: const Text(
-          'Se detendrá la reproducción actual y se cerrará el reproductor.',
+        title: Text(appL10n.uiStopAndCloseQ),
+        content: Text(
+          appL10n.uiStopAndCloseBody,
         ),
         actions: [
           TextButton(
@@ -258,7 +258,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Detener y cerrar'),
+            child: Text(appL10n.uiStopAndClose),
           ),
         ],
       ),
@@ -303,6 +303,8 @@ class _DesktopLayout extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (metadata.extras?['isLive'] ?? false)
+                  LiveTitle(size: size, metadata: metadata),
                 if (!(metadata.extras?['isLive'] ?? false))
                   Expanded(
                     flex: 4,
@@ -375,6 +377,7 @@ class _MobileLayout extends StatelessWidget {
               ),
             ),
           ),
+          if (isLive) LiveTitle(size: size, metadata: metadata),
           if (!isLive)
             Expanded(
               flex: 4,
@@ -421,6 +424,7 @@ class _MobileLayout extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                if (isLive) LiveTitle(size: size, metadata: metadata),
                 if (!isLive)
                   Expanded(
                     child: NowPlayingControls(

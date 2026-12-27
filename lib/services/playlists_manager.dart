@@ -431,7 +431,7 @@ Future<List<dynamic>> getUserPlaylists() async {
       );
       return {
         'ytid': playlistID,
-        'title': 'Failed playlist',
+        'title': appL10n.uiFailedPlaylist,
         'image': null,
         'source': 'user-youtube',
         'list': [],
@@ -910,7 +910,7 @@ String createPlaylistFolder(
   String kind = 'custom',
 ]) {
   if (folderName.trim().isEmpty) {
-    return context?.l10n?.enterFolderName ?? 'Please enter a folder name';
+    return context?.l10n?.enterFolderName ?? appL10n.enterFolderName;
   }
 
   final exists = playlistFoldersOfKind(kind).any(
@@ -920,7 +920,7 @@ String createPlaylistFolder(
   );
 
   if (exists) {
-    return context?.l10n?.folderAlreadyExists ?? 'Folder already exists';
+    return context?.l10n?.folderAlreadyExists ?? appL10n.uiFolderExists;
   }
 
   final newFolder = {
@@ -935,7 +935,7 @@ String createPlaylistFolder(
   unawaited(
     addOrUpdateData<List>('user', 'playlistFolders', userPlaylistFolders.value),
   );
-  return context?.l10n?.addedSuccess ?? 'Added successfully';
+  return context?.l10n?.addedSuccess ?? appL10n.addedSuccess;
 }
 
 String renamePlaylistFolder(
@@ -944,14 +944,14 @@ String renamePlaylistFolder(
   BuildContext? context,
 ]) {
   if (newName.trim().isEmpty) {
-    return context?.l10n?.enterFolderName ?? 'Please enter a folder name';
+    return context?.l10n?.enterFolderName ?? appL10n.enterFolderName;
   }
 
   final updatedFolders = List<Map>.from(userPlaylistFolders.value);
   final folderIndex = updatedFolders.indexWhere((f) => f['id'] == folderId);
 
   if (folderIndex == -1) {
-    return context?.l10n?.error ?? 'Error';
+    return context?.l10n?.error ?? appL10n.uiError;
   }
 
   final exists = updatedFolders.any(
@@ -961,7 +961,7 @@ String renamePlaylistFolder(
   );
 
   if (exists) {
-    return context?.l10n?.folderAlreadyExists ?? 'Folder already exists';
+    return context?.l10n?.folderAlreadyExists ?? appL10n.uiFolderExists;
   }
 
   updatedFolders[folderIndex]['name'] = newName.trim();
@@ -970,7 +970,7 @@ String renamePlaylistFolder(
   unawaited(
     addOrUpdateData<List>('user', 'playlistFolders', userPlaylistFolders.value),
   );
-  return context?.l10n?.folderUpdated ?? 'Folder updated successfully';
+  return context?.l10n?.folderUpdated ?? appL10n.folderUpdated;
 }
 
 /// Cambia la caratula de la carpeta [folderId]. Una cadena vacia la quita y
@@ -1193,16 +1193,16 @@ String deletePlaylistFolder(String folderId, [BuildContext? context]) {
         addOrUpdateData<List>('user', 'playlists', userPlaylists.value),
       );
 
-      return context?.l10n?.folderDeleted ?? 'Folder deleted successfully';
+      return context?.l10n?.folderDeleted ?? appL10n.folderDeleted;
     }
-    return context?.l10n?.error ?? 'Error';
+    return context?.l10n?.error ?? appL10n.uiError;
   } catch (e, stackTrace) {
     logger.log(
       'Error deleting playlist folder',
       error: e,
       stackTrace: stackTrace,
     );
-    return context?.l10n?.error ?? 'Error';
+    return context?.l10n?.error ?? appL10n.uiError;
   }
 }
 

@@ -31,14 +31,13 @@ import 'package:dskplay/utilities/artwork_provider.dart';
 import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/widgets/custom_bar.dart';
 import 'package:dskplay/widgets/mini_player_bottom_space.dart';
+import 'package:dskplay/widgets/radio_station_dialog.dart';
 import 'package:dskplay/widgets/radio_station_card.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:dskplay/widgets/radio_history_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-
-// Stations without a real image can't use an empty string (ArtworkProvider
-// throws on that), so they fall back to the app logo.
-const _fallbackStationImage = 'assets/logo.png';
+import 'package:share_plus/share_plus.dart';
 
 class RadioStationsPage extends StatelessWidget {
   const RadioStationsPage({super.key});
@@ -46,174 +45,167 @@ class RadioStationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n!.radioStations)),
-      body: ValueListenableBuilder<List<String>>(
-        valueListenable: userHiddenRadioStationIds,
-        builder: (context, hiddenIds, _) {
-          return ValueListenableBuilder<List<RadioStation>>(
-            valueListenable: userCustomRadioStations,
-            builder: (context, customStations, _) {
-              return ValueListenableBuilder(
-                valueListenable: userLikedRadioStations,
-                builder: (context, likedStations, _) {
-                  return ValueListenableBuilder<List<String>>(
-                    valueListenable: userRadioStationOrder,
-                    builder: (context, _, _) {
-                      final visibleBuiltIn = radioStationsDB
-                          .where((s) => !hiddenIds.contains(s.id))
-                          .toList();
-                      final naturalStations = [
-                        ...customStations,
-                        ...visibleBuiltIn,
-                      ];
-                      final stationsById = {
-                        for (final s in naturalStations) s.id: s,
-                      };
-                      final orderedIds = applyRadioStationOrder(
-                        stationsById.keys.toList(),
+      appBar: AppBar(
+        title: Text(context.l10n!.radioStations),
+        actions: [
+          IconButton(
+            icon: const Icon(FluentIcons.search_24_regular),
+            tooltip: context.l10n!.search,
+            onPressed: () => showSearch<void>(
+              context: context,
+              delegate: _StationSearch(context.l10n!.search),
+            ),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          userHiddenRadioStationIds,
+          userCustomRadioStations,
+          userLikedRadioStations,
+          userRadioStationOrder,
+          userRadioStationOverrides,
+        ]),
+        builder: (context, _) {
+          final likedStations = userLikedRadioStations.value;
+          final allStations = _orderedStations();
+          final orderedIds = [for (final s in allStations) s.id];
+
+          return SingleChildScrollView(
+            padding: commonSingleChildScrollViewPadding,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CustomBar(
+                    context.l10n!.addRadioStation,
+                    FluentIcons.add_circle_24_regular,
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _showAddStationChoice(context),
+                  ),
+                ),
+                if (allStations.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 40),
+                    child: Center(child: Text(context.l10n!.noRadioStations)),
+                  )
+                else
+                  ReorderableListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    itemCount: allStations.length,
+                    onReorderItem: (oldIndex, newIndex) {
+                      final stationId = allStations[oldIndex].id;
+                      reorderRadioStation(
+                        stationId,
+                        newIndex,
+                        allStations.map((s) => s.id).toList(),
                       );
-                      final allStations = _sortWithLikedFirst(
-                        [for (final id in orderedIds) stationsById[id]!],
-                        likedStations.toSet(),
+                    },
+                    itemBuilder: (context, index) {
+                      final station = allStations[index];
+                      final isCustom = !radioStationsDB.contains(station);
+
+                      final removeDismissible = DismissiblePane(
+                        dismissThreshold: 0.28,
+                        closeOnCancel: true,
+                        confirmDismiss: () =>
+                            _askRemoveConfirmation(context, station),
+                        onDismissed: () =>
+                            _removeStation(station, isCustom: isCustom),
+                      );
+                      final removeAction = SlidableAction(
+                        onPressed: (_) => _confirmRemoveStation(
+                          context,
+                          station,
+                          isCustom: isCustom,
+                        ),
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.errorContainer,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onErrorContainer,
+                        icon: FluentIcons.delete_24_regular,
+                        label: appL10n.delete,
                       );
 
-                      return SingleChildScrollView(
-                        padding: commonSingleChildScrollViewPadding,
-                        child: Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: CustomBar(
-                                context.l10n!.addRadioStation,
-                                FluentIcons.add_circle_24_regular,
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => _showAddStationChoice(context),
+                      final shareAction = SlidableAction(
+                        onPressed: (_) => _shareStation(station),
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.primaryContainer,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onPrimaryContainer,
+                        icon: FluentIcons.share_24_regular,
+                        label: context.l10n!.share,
+                      );
+
+                      return Padding(
+                        key: ValueKey(station.id),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Slidable(
+                          key: ValueKey('radio_${station.id}'),
+                          startActionPane: ActionPane(
+                            motion: const DrawerMotion(),
+                            extentRatio: 0.28,
+                            // El gesto completo comparte y la
+                            // fila vuelve a su sitio.
+                            dismissible: DismissiblePane(
+                              dismissThreshold: 0.28,
+                              closeOnCancel: true,
+                              confirmDismiss: () async {
+                                unawaited(_shareStation(station));
+                                return false;
+                              },
+                              onDismissed: () {},
+                            ),
+                            children: [shareAction],
+                          ),
+                          endActionPane: ActionPane(
+                            motion: const DrawerMotion(),
+                            extentRatio: 0.28,
+                            dismissible: removeDismissible,
+                            children: [removeAction],
+                          ),
+                          child: GestureDetector(
+                            onLongPress: () => _confirmRemoveStation(
+                              context,
+                              station,
+                              isCustom: isCustom,
+                            ),
+                            child: RadioStationCard(
+                              station: station,
+                              isLiked: likedStations.contains(station.id),
+                              onToggleLike: () => _toggleStationLike(
+                                context,
+                                station.id,
+                                orderedIds,
+                              ),
+                              onEdit: () => showRadioStationDialog(
+                                context,
+                                stationId: station.id,
+                              ),
+                              onPressed: () => _playStation(context, station),
+                              reorderHandle: ReorderableDragStartListener(
+                                index: index,
+                                child: Icon(
+                                  FluentIcons.re_order_24_regular,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                            if (allStations.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 40),
-                                child: Center(
-                                  child: Text(context.l10n!.noRadioStations),
-                                ),
-                              )
-                            else
-                              ReorderableListView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                buildDefaultDragHandles: false,
-                                itemCount: allStations.length,
-                                onReorderItem: (oldIndex, newIndex) {
-                                  final stationId = allStations[oldIndex].id;
-                                  reorderRadioStation(
-                                    stationId,
-                                    newIndex,
-                                    allStations.map((s) => s.id).toList(),
-                                  );
-                                },
-                                itemBuilder: (context, index) {
-                                  final station = allStations[index];
-                                  final isCustom = !radioStationsDB.contains(
-                                    station,
-                                  );
-
-                                  final removeDismissible = DismissiblePane(
-                                    dismissThreshold: 0.28,
-                                    closeOnCancel: true,
-                                    confirmDismiss: () =>
-                                        _askRemoveConfirmation(
-                                          context,
-                                          station,
-                                        ),
-                                    onDismissed: () => _removeStation(
-                                      station,
-                                      isCustom: isCustom,
-                                    ),
-                                  );
-                                  final removeAction = SlidableAction(
-                                    onPressed: (_) => _confirmRemoveStation(
-                                      context,
-                                      station,
-                                      isCustom: isCustom,
-                                    ),
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.errorContainer,
-                                    foregroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.onErrorContainer,
-                                    icon: FluentIcons.delete_24_regular,
-                                    label: 'Eliminar',
-                                  );
-
-                                  return Padding(
-                                    key: ValueKey(station.id),
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Slidable(
-                                      key: ValueKey('radio_${station.id}'),
-                                      startActionPane: ActionPane(
-                                        motion: const DrawerMotion(),
-                                        extentRatio: 0.28,
-                                        dismissible: removeDismissible,
-                                        children: [removeAction],
-                                      ),
-                                      endActionPane: ActionPane(
-                                        motion: const DrawerMotion(),
-                                        extentRatio: 0.28,
-                                        dismissible: removeDismissible,
-                                        children: [removeAction],
-                                      ),
-                                      child: GestureDetector(
-                                        onLongPress: () =>
-                                            _confirmRemoveStation(
-                                              context,
-                                              station,
-                                              isCustom: isCustom,
-                                            ),
-                                        child: RadioStationCard(
-                                          station: station,
-                                          onPressed: () async {
-                                            final success = await audioHandler
-                                                .playRadioStream(
-                                                  id: station.id,
-                                                  name: station.name,
-                                                  streamUrl: station.streamUrl,
-                                                  image: station.image,
-                                                  genre: station.genre,
-                                                );
-
-                                            if (!success && context.mounted) {
-                                              showToast(
-                                                context,
-                                                'Failed to play radio station',
-                                              );
-                                            }
-                                          },
-                                          reorderHandle:
-                                              ReorderableDragStartListener(
-                                                index: index,
-                                                child: Icon(
-                                                  FluentIcons
-                                                      .re_order_24_regular,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                          ],
+                          ),
                         ),
                       );
                     },
-                  );
-                },
-              );
-            },
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -262,6 +254,10 @@ Future<void> _confirmRemoveStation(
   }
 }
 
+Future<void> _shareStation(RadioStation station) => SharePlus.instance.share(
+  ShareParams(text: '${station.name}\n${station.streamUrl}'),
+);
+
 Future<void> _showAddStationChoice(BuildContext context) async {
   final choice = await showDialog<String>(
     context: context,
@@ -301,87 +297,8 @@ Future<void> _showAddStationChoice(BuildContext context) async {
       builder: (context) => const _RadioSearchSheet(),
     );
   } else {
-    await _showManualAddDialog(context);
+    await showRadioStationDialog(context);
   }
-}
-
-Future<void> _showManualAddDialog(BuildContext context) async {
-  final nameController = TextEditingController();
-  final urlController = TextEditingController();
-  final imageController = TextEditingController();
-  final genreController = TextEditingController();
-
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(context.l10n!.addRadioStation),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              decoration: InputDecoration(
-                labelText: context.l10n!.stationNameLabel,
-              ),
-            ),
-            TextField(
-              controller: urlController,
-              decoration: InputDecoration(
-                labelText: context.l10n!.stationStreamUrl,
-              ),
-            ),
-            TextField(
-              controller: imageController,
-              decoration: InputDecoration(
-                labelText: context.l10n!.stationImageUrlOptional,
-              ),
-            ),
-            TextField(
-              controller: genreController,
-              decoration: InputDecoration(
-                labelText: context.l10n!.stationGenreOptional,
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(context.l10n!.cancel),
-        ),
-        FilledButton(
-          onPressed: () async {
-            final name = nameController.text.trim();
-            final url = urlController.text.trim();
-            if (name.isEmpty || url.isEmpty) {
-              showToast(dialogContext, context.l10n!.stationDetailsInvalid);
-              return;
-            }
-
-            final image = imageController.text.trim();
-            final genre = genreController.text.trim();
-            await addCustomRadioStation(
-              RadioStation(
-                id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-                name: name,
-                image: image.isNotEmpty ? image : _fallbackStationImage,
-                streamUrl: url,
-                genre: genre.isNotEmpty ? genre : null,
-              ),
-            );
-
-            if (dialogContext.mounted) {
-              Navigator.of(dialogContext).pop();
-              showToast(context, context.l10n!.stationAdded);
-            }
-          },
-          child: Text(context.l10n!.add),
-        ),
-      ],
-    ),
-  );
 }
 
 class _RadioSearchSheet extends StatefulWidget {
@@ -438,7 +355,7 @@ class _RadioSearchSheetState extends State<_RadioSearchSheet> {
       genre: station.genre,
     );
     if (!success && mounted) {
-      showToast(context, 'Failed to play radio station');
+      showToast(context, appL10n.failedPlayingRadio);
     }
   }
 
@@ -502,9 +419,7 @@ class _RadioSearchSheetState extends State<_RadioSearchSheet> {
                               ? Text(station.genre!, maxLines: 1)
                               : null,
                           trailing: IconButton(
-                            icon: const Icon(
-                              FluentIcons.add_circle_24_regular,
-                            ),
+                            icon: const Icon(FluentIcons.add_circle_24_regular),
                             onPressed: () => _addStation(station),
                           ),
                           onTap: () => _previewStation(station),
@@ -519,18 +434,83 @@ class _RadioSearchSheetState extends State<_RadioSearchSheet> {
   }
 }
 
-List<T> _sortWithLikedFirst<T>(List<T> stations, Set<String> likedIds) {
-  final liked = <T>[];
-  final rest = <T>[];
-
-  for (final station in stations) {
-    final id = (station as dynamic).id as String;
-    if (likedIds.contains(id)) {
-      liked.add(station);
-    } else {
-      rest.add(station);
-    }
+/// Al marcarla como favorita sube al principio; despues se puede reordenar a
+/// mano como cualquier otra.
+Future<void> _toggleStationLike(
+  BuildContext context,
+  String stationId,
+  List<String> displayedOrderIds,
+) async {
+  if (!isRadioStationLiked(stationId)) {
+    reorderRadioStation(stationId, 0, displayedOrderIds);
+    await addRadioStationToLiked(stationId);
+  } else if (await confirmRemoveFavorite(context)) {
+    await removeRadioStationFromLiked(stationId);
   }
+}
 
-  return [...liked, ...rest];
+/// Las emisoras visibles, en el orden que ha dejado el usuario.
+List<RadioStation> _orderedStations() {
+  final byId = {
+    for (final s in [
+      ...userCustomRadioStations.value,
+      ...radioStationsDB.where(
+        (s) => !userHiddenRadioStationIds.value.contains(s.id),
+      ),
+    ].map(withRadioOverride))
+      s.id: s,
+  };
+  return [for (final id in applyRadioStationOrder(byId.keys.toList())) byId[id]!];
+}
+
+Future<void> _playStation(BuildContext context, RadioStation station) async {
+  final success = await audioHandler.playRadioStream(
+    id: station.id,
+    name: station.name,
+    streamUrl: station.streamUrl,
+    image: station.image,
+    genre: station.genre,
+  );
+  if (!success && context.mounted) {
+    showToast(context, appL10n.failedPlayingRadio);
+  }
+}
+
+/// Filtra las emisoras por nombre o genero.
+class _StationSearch extends SearchDelegate<void> {
+  _StationSearch(String hint) : super(searchFieldLabel: hint);
+
+  @override
+  List<Widget> buildActions(BuildContext context) => [
+    if (query.isNotEmpty)
+      IconButton(
+        icon: const Icon(FluentIcons.dismiss_24_regular),
+        onPressed: () => query = '',
+      ),
+  ];
+
+  @override
+  Widget buildLeading(BuildContext context) =>
+      BackButton(onPressed: () => close(context, null));
+
+  @override
+  Widget buildResults(BuildContext context) => buildSuggestions(context);
+
+  @override
+  Widget buildSuggestions(BuildContext context) {
+    final text = query.trim().toLowerCase();
+    final found = [
+      for (final s in _orderedStations())
+        if ('${s.name} ${s.genre ?? ''}'.toLowerCase().contains(text)) s,
+    ];
+    return ListView.separated(
+      padding: commonSingleChildScrollViewPadding,
+      itemCount: found.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (context, index) => RadioStationCard(
+        station: found[index],
+        onPressed: () => _playStation(context, found[index]),
+      ),
+    );
+  }
 }

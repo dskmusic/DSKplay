@@ -417,8 +417,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
       context: context,
       builder: (context) => ConfirmationDialog(
         confirmationMessage:
-            '¿Eliminar ${entities.length} elemento(s) seleccionado(s)? '
-            'Esta acción no se puede deshacer.',
+            appL10n.uiDeleteSelectedQ(entities.length),
         submitMessage: context.l10n!.delete,
         isDangerous: true,
         onCancel: () => Navigator.of(context).pop(false),
@@ -560,7 +559,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_showingFavorites ? 'Favoritos' : 'Local'),
+            Text(_showingFavorites ? appL10n.uiFavorites : appL10n.uiLocal),
             if (!_showingFavorites && _canGoUp)
               Text(
                 fileNameFromPath(_currentPath),
@@ -574,18 +573,18 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
       actions: [
         IconButton(
           icon: const Icon(FluentIcons.mic_24_regular),
-          tooltip: 'Grabar audio',
+          tooltip: appL10n.uiRecordAudio,
           onPressed: () => recordAndEditAudio(context),
         ),
         if (_hasPermission == true && !_showingFavorites) ...[
           IconButton(
             icon: const Icon(FluentIcons.heart_24_regular),
-            tooltip: 'Favoritos',
+            tooltip: appL10n.uiFavorites,
             onPressed: _toggleFavoritesView,
           ),
           IconButton(
             icon: const Icon(FluentIcons.search_24_regular),
-            tooltip: 'Buscar',
+            tooltip: appL10n.search,
             onPressed: _startSearch,
           ),
         ],
@@ -603,7 +602,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
         controller: _searchController,
         autofocus: true,
         decoration: InputDecoration(
-          hintText: 'Buscar carpetas o canciones...',
+          hintText: appL10n.uiSearchFoldersSongs,
           border: InputBorder.none,
           suffixIcon: _searchController.text.isEmpty
               ? null
@@ -757,8 +756,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Text(
-            'Aún no tienes carpetas favoritas. Mantén pulsada una carpeta, o '
-            'usa el menú de los tres puntos, para añadirla aquí.',
+            appL10n.uiNoFavoriteFolders,
             textAlign: TextAlign.center,
             style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
@@ -804,7 +802,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
               Text(
-                'Buscando...',
+                appL10n.uiSearching,
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
               if (_scanProgressPath != null) ...[
@@ -830,7 +828,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
     if (results == null) {
       return Center(
         child: Text(
-          'Escribe para buscar en tus archivos locales',
+          appL10n.uiTypeToSearchLocal,
           style: TextStyle(color: colorScheme.onSurfaceVariant),
         ),
       );
@@ -914,8 +912,7 @@ class _FolderRow extends StatelessWidget {
       context: context,
       builder: (context) => ConfirmationDialog(
         confirmationMessage:
-            '¿Eliminar la carpeta "${fileNameFromPath(directory.path)}" y '
-            'todo su contenido? Esta acción no se puede deshacer.',
+            appL10n.uiDeleteFolderQ(fileNameFromPath(directory.path)),
         submitMessage: context.l10n!.delete,
         isDangerous: true,
         onCancel: () => Navigator.of(context).pop(false),
@@ -1022,8 +1019,8 @@ class _FolderRow extends StatelessWidget {
                       ? FluentIcons.heart_24_filled
                       : FluentIcons.heart_24_regular,
                   label: isFavorite
-                      ? 'Quitar de favoritos'
-                      : 'Añadir a favoritos',
+                      ? appL10n.uiRemoveFromFavorites
+                      : appL10n.uiAddToFavorites,
                   colorScheme: colorScheme,
                 ),
                 buildPopupMenuItem<String>(
@@ -1035,7 +1032,7 @@ class _FolderRow extends StatelessWidget {
                 buildPopupMenuItem<String>(
                   value: 'pin_shortcut',
                   icon: FluentIcons.add_circle_24_regular,
-                  label: 'Añadir al escritorio',
+                  label: appL10n.uiAddToHomeScreen,
                   colorScheme: colorScheme,
                 ),
               ],
@@ -1188,7 +1185,7 @@ class _LocalFileRowState extends State<_LocalFileRow> {
                     buildPopupMenuItem<String>(
                       value: 'edit_tags',
                       icon: FluentIcons.edit_24_regular,
-                      label: 'Editar etiquetas',
+                      label: appL10n.uiEditTags,
                       colorScheme: colorScheme,
                     ),
                     buildPopupMenuItem<String>(
@@ -1200,19 +1197,19 @@ class _LocalFileRowState extends State<_LocalFileRow> {
                     buildPopupMenuItem<String>(
                       value: 'edit_audio',
                       icon: FluentIcons.cut_24_regular,
-                      label: 'Editar audio',
+                      label: appL10n.uiEditAudio,
                       colorScheme: colorScheme,
                     ),
                     buildPopupMenuItem<String>(
                       value: 'set_ringtone',
                       icon: FluentIcons.alert_24_regular,
-                      label: 'Establecer como tono',
+                      label: appL10n.uiSetAsRingtone,
                       colorScheme: colorScheme,
                     ),
                     buildPopupMenuItem<String>(
                       value: 'pin_shortcut',
                       icon: FluentIcons.add_circle_24_regular,
-                      label: 'Añadir al escritorio',
+                      label: appL10n.uiAddToHomeScreen,
                       colorScheme: colorScheme,
                     ),
                   ],
@@ -1231,21 +1228,21 @@ class _LocalFileRowState extends State<_LocalFileRow> {
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.receipt_play_24_regular,
-          label: 'Siguiente',
+          label: appL10n.uiNext,
         ),
         SlidableAction(
           onPressed: (_) => _handleMenuAction('add_to_queue'),
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.text_bullet_list_add_24_regular,
-          label: 'Cola',
+          label: appL10n.queue,
         ),
         SlidableAction(
           onPressed: (_) => _handleMenuAction('add_to_playlist'),
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.album_add_24_regular,
-          label: 'Lista',
+          label: appL10n.uiList,
         ),
       ]),
       endActionPane: buildSwipeActionPane([
@@ -1261,7 +1258,7 @@ class _LocalFileRowState extends State<_LocalFileRow> {
           backgroundColor: colorScheme.secondaryContainer,
           foregroundColor: colorScheme.onSecondaryContainer,
           icon: FluentIcons.edit_24_regular,
-          label: 'Etiquetas',
+          label: appL10n.uiTags,
         ),
         SlidableAction(
           onPressed: (_) => _handleMenuAction('delete'),
@@ -1280,8 +1277,7 @@ class _LocalFileRowState extends State<_LocalFileRow> {
       context: context,
       builder: (context) => ConfirmationDialog(
         confirmationMessage:
-            '¿Eliminar "${fileNameFromPath(widget.file.path)}"? '
-            'Esta acción no se puede deshacer.',
+            appL10n.uiDeleteItemQ(fileNameFromPath(widget.file.path)),
         submitMessage: context.l10n!.delete,
         isDangerous: true,
         onCancel: () => Navigator.of(context).pop(false),

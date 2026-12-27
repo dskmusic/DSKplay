@@ -182,7 +182,7 @@ class _HomePageState extends State<HomePage> {
           actions: [
             IconButton(
               icon: const Icon(FluentIcons.mic_24_regular),
-              tooltip: 'Grabar audio',
+              tooltip: appL10n.uiRecordAudio,
               onPressed: () => recordAndEditAudio(context),
             ),
           ],
@@ -382,12 +382,18 @@ class _HomePageState extends State<HomePage> {
         // The current month starts empty (e.g. on the 1st), so fall back to the
         // most recent month with data instead of hiding the whole section: this
         // card is the only entry point to the time machine page.
-        final monthKeys = listeningStatsService.availableMonthKeys;
+        final monthKeys = listeningStatsService.monthKeys(musicOnly: true);
         if (monthKeys.isEmpty) return const SizedBox.shrink();
 
         final monthKey = monthKeys.first;
-        final monthStats = listeningStatsService.monthStats(monthKey);
-        final songs = listeningStatsService.monthTopSongs(monthKey);
+        final monthStats = listeningStatsService.monthStats(
+          monthKey,
+          musicOnly: true,
+        );
+        final songs = listeningStatsService.monthTopSongs(
+          monthKey,
+          musicOnly: true,
+        );
         final displayMinutes = monthDisplayMinutes(monthStats);
         if (displayMinutes <= 0 && songs.isEmpty) {
           return const SizedBox.shrink();

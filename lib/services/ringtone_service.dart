@@ -1,3 +1,4 @@
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -33,7 +34,7 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
     if (context.mounted) {
       showToast(
         context,
-        'Activa "Modificar ajustes del sistema" para DSK Play y vuelve a intentarlo',
+        appL10n.uiAllowSystemSettings,
       );
     }
     return;
@@ -43,7 +44,7 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
   String? work; // copia de trabajo del editor, si la hubo
   try {
     if (src.path == null || !await File(src.path!).exists()) {
-      if (context.mounted) showToast(context, 'No se pudo descargar la canción');
+      if (context.mounted) showToast(context, appL10n.uiSongDownloadFailed);
       return;
     }
     if (!context.mounted) return;
@@ -66,11 +67,11 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
       final ok = await _busy(
         context,
         nav,
-        'Procesando...',
+        appL10n.uiProcessing,
         () => renderAudio(source, spec, out),
       );
       if (!ok) {
-        if (context.mounted) showToast(context, 'No se pudo procesar el audio');
+        if (context.mounted) showToast(context, appL10n.uiProcessFailed);
         return;
       }
       finalPath = out;
@@ -83,12 +84,12 @@ Future<void> setSongAsRingtone(BuildContext context, dynamic song) async {
     if (context.mounted) {
       showToast(
         context,
-        ok == true ? 'Tono establecido' : 'No se pudo establecer el tono',
+        ok == true ? appL10n.uiRingtoneSet : appL10n.uiRingtoneFailed,
       );
     }
   } catch (e, st) {
     logger.log('Error setting ringtone', error: e, stackTrace: st);
-    if (context.mounted) showToast(context, 'No se pudo establecer el tono');
+    if (context.mounted) showToast(context, appL10n.uiRingtoneFailed);
   } finally {
     await _deleteQuietly(work);
     await _deleteQuietly(src.temp ? src.path : null);
@@ -122,7 +123,7 @@ Future<void> recordAndEditAudio(BuildContext context) async {
     context,
     nav,
     (path: rec, temp: true),
-    'Grabación',
+    appL10n.uiRecording,
     isRecording: true,
   );
 }
@@ -140,7 +141,7 @@ Future<void> _editFromSource(
   String? work; // copia de trabajo del editor, si la hubo
   try {
     if (src.path == null || !await File(src.path!).exists()) {
-      if (context.mounted) showToast(context, 'No se pudo descargar la canción');
+      if (context.mounted) showToast(context, appL10n.uiSongDownloadFailed);
       return;
     }
     if (!context.mounted) return;
@@ -162,7 +163,7 @@ Future<void> _editFromSource(
     if (source != src.path) work = source;
 
     if (!await ensureExportStoragePermission()) {
-      if (context.mounted) showToast(context, 'Falta el permiso de almacenamiento');
+      if (context.mounted) showToast(context, appL10n.uiStoragePermissionMissing);
       return;
     }
 
@@ -171,11 +172,11 @@ Future<void> _editFromSource(
     final ok = await _busy(
       context,
       nav,
-      'Procesando...',
+      appL10n.uiProcessing,
       () => renderAudio(source, spec, tempOut!),
     );
     if (!ok) {
-      if (context.mounted) showToast(context, 'No se pudo procesar el audio');
+      if (context.mounted) showToast(context, appL10n.uiProcessFailed);
       return;
     }
 
@@ -189,10 +190,10 @@ Future<void> _editFromSource(
     await File(tempOut).copy(dest);
     await scanMediaFile(dest);
     notifyLocalFilesChanged();
-    if (context.mounted) showToast(context, 'Guardado en ${dir.path}');
+    if (context.mounted) showToast(context, appL10n.uiSavedIn(dir.path));
   } catch (e, st) {
     logger.log('Error editing audio', error: e, stackTrace: st);
-    if (context.mounted) showToast(context, 'No se pudo guardar el audio');
+    if (context.mounted) showToast(context, appL10n.uiSaveAudioFailed);
   } finally {
     await _deleteQuietly(tempOut);
     await _deleteQuietly(work);
@@ -281,8 +282,8 @@ Future<({String? path, bool temp})> resolveAudioSource(
               const SizedBox(width: 20),
               Text(
                 p == null
-                    ? 'Descargando, un momento...'
-                    : 'Descargando, un momento... ${(p * 100).round()}%',
+                    ? appL10n.uiDownloadingWait
+                    : appL10n.uiDownloadingWaitPct((p * 100).round()),
               ),
             ],
           ),

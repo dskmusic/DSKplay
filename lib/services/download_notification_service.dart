@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -112,7 +113,7 @@ class DownloadNotificationService {
     try {
       await _channel.invokeMethod('showResult', {
         'title': title,
-        'text': success ? 'Completado' : 'Ha fallado',
+        'text': success ? appL10n.uiCompleted : appL10n.uiFailed,
         // Confirma brevemente y se quita de en medio; un fallo se queda
         // (descartable a mano) porque el usuario puede necesitar enterarse.
         // Lo descarta el sistema y no un Future de aquí: ese no llegaba a

@@ -20,8 +20,13 @@
  */
 
 import 'package:dskplay/localization/app_localizations.dart';
+import 'package:dskplay/services/settings_manager.dart';
 import 'package:flutter/widgets.dart';
 
 extension ContextX on BuildContext {
   AppLocalizations? get l10n => AppLocalizations.of(this);
 }
+
+/// Textos sin contexto (servicios, notificaciones, Android Auto), en el idioma
+/// elegido en la app.
+AppLocalizations get appL10n => lookupAppLocalizations(languageSetting);

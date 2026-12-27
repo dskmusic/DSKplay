@@ -25,6 +25,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audiotags/audiotags.dart';
+import 'package:dskplay/database/radio_stations.db.dart';
 import 'package:dskplay/main.dart' show logger;
 import 'package:dskplay/models/radio_model.dart';
 import 'package:dskplay/screens/user_songs_page.dart' show OfflineSortType;
@@ -84,7 +85,55 @@ Future<void> addCustomRadioStation(RadioStation station) async {
   );
 }
 
+// Cambios del usuario sobre una emisora (propia o de serie), por id. La
+// original no se toca: restablecer es borrar la entrada.
+ValueNotifier<Map<String, RadioStation>> userRadioStationOverrides =
+    ValueNotifier<Map<String, RadioStation>>(_loadRadioStationOverrides());
+
+Map<String, RadioStation> _loadRadioStationOverrides() {
+  final raw =
+      Hive.box('user').get('radioStationOverrides', defaultValue: []) as List;
+  return {
+    for (final map in raw.whereType<Map>())
+      map['id'] as String: RadioStation.fromMap(Map<String, dynamic>.from(map)),
+  };
+}
+
+RadioStation withRadioOverride(RadioStation station) =>
+    userRadioStationOverrides.value[station.id] ?? station;
+
+/// La emisora guardada tal como era antes de editarla, o null si no existe.
+RadioStation? originalRadioStation(String id) {
+  for (final s in userCustomRadioStations.value.followedBy(radioStationsDB)) {
+    if (s.id == id) return s;
+  }
+  return null;
+}
+
+RadioStation? findRadioStation(String id) {
+  final station = originalRadioStation(id);
+  return station == null ? null : withRadioOverride(station);
+}
+
+Future<void> _setRadioOverrides(Map<String, RadioStation> overrides) async {
+  userRadioStationOverrides.value = overrides;
+  await addOrUpdateData<List>(
+    'user',
+    'radioStationOverrides',
+    overrides.values.map((s) => s.toMap()).toList(),
+  );
+}
+
+Future<void> saveRadioOverride(RadioStation station) => _setRadioOverrides({
+  ...userRadioStationOverrides.value,
+  station.id: station,
+});
+
+Future<void> resetRadioOverride(String stationId) =>
+    _setRadioOverrides({...userRadioStationOverrides.value}..remove(stationId));
+
 Future<void> removeCustomRadioStation(String stationId) async {
+  await resetRadioOverride(stationId);
   final updated = userCustomRadioStations.value
       .where((s) => s.id != stationId)
       .toList();
@@ -125,9 +174,7 @@ List<String> applyRadioStationOrder(List<String> naturalIds) {
 
 /// Reorders one entry within the currently displayed radio stations order
 /// (mirrors [reorderLikedLibraryItem]). [displayedOrderIds] is the id order
-/// the list is showing right now (liked stations bubbled to the top); since
-/// that partition is reapplied on every rebuild, dropping an item across the
-/// liked/unliked boundary just settles back into the correct group.
+/// the list is showing right now.
 void reorderRadioStation(
   String stationId,
   int newIndex,
@@ -171,6 +218,7 @@ void reloadRadioStationsStateFromStorage() {
     userBox.get('likedRadioStations', defaultValue: []),
   );
   userCustomRadioStations.value = _loadCustomRadioStations();
+  userRadioStationOverrides.value = _loadRadioStationOverrides();
   userHiddenRadioStationIds.value = List<String>.from(
     userBox.get('hiddenRadioStationIds', defaultValue: []),
   );
@@ -1521,7 +1569,9 @@ Future<String?> downloadRawAudioToTemp(
   try {
     final manifest = await fetchBestAudioStream(ytid);
     if (manifest == null) return null;
-    final dir = Directory('${(await getTemporaryDirectory()).path}/export_cache');
+    final dir = Directory(
+      '${(await getTemporaryDirectory()).path}/export_cache',
+    );
     await dir.create(recursive: true);
     final file = File('${dir.path}/$ytid.ringtone_src');
     final ok = await downloadUriChunked(
@@ -1571,7 +1621,10 @@ Future<void> _clearPendingOfflineSong(String ytid) async {
 /// El guardado va con await a propósito: era `unawaited` y el proceso podía
 /// morir con la escritura de Hive todavía en el aire, que es justo lo que
 /// esta función existe para evitar.
-Future<void> _registerOfflineSong(String ytid, Map<String, dynamic> song) async {
+Future<void> _registerOfflineSong(
+  String ytid,
+  Map<String, dynamic> song,
+) async {
   final cachedArtworkPath = await offlineArtworkCachePath(ytid);
   song['artworkPath'] = await File(cachedArtworkPath).exists()
       ? cachedArtworkPath

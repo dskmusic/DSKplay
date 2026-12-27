@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/services/lyrics_export_service.dart';
 import 'package:dskplay/services/lyrics_manager.dart';
 import 'package:dskplay/services/lyrics_translation_service.dart';
@@ -84,7 +85,7 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
       final out = await translateLinesToSpanish(lines);
       if (!mounted) return;
       if (out == null) {
-        showToast(context, 'Idioma no soportado para traducir');
+        showToast(context, appL10n.uiTranslateUnsupported);
       } else {
         setState(() {
           _translated = LyricsResult(
@@ -100,10 +101,10 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
         });
       }
     } on LyricsAlreadySpanish {
-      if (mounted) showToast(context, 'La letra ya está en español');
+      if (mounted) showToast(context, appL10n.uiLyricsAlreadySpanish);
     } catch (_) {
       if (mounted) {
-        showToast(context, 'No se pudo traducir (¿sin conexión para el modelo?)');
+        showToast(context, appL10n.uiTranslateFailed);
       }
     } finally {
       if (mounted) setState(() => _translating = false);
@@ -114,7 +115,7 @@ class _KaraokeFullscreenPageState extends State<KaraokeFullscreenPage> {
     await Clipboard.setData(
       ClipboardData(text: '${_shown.plainText}\n\n$lyricsFooter'),
     );
-    if (mounted) showToast(context, 'Letra copiada');
+    if (mounted) showToast(context, appL10n.uiLyricsCopied);
   }
 
   @override

@@ -24,8 +24,11 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
+import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/main.dart';
+import 'package:dskplay/services/android_auto.dart';
 import 'package:dskplay/models/podcast_model.dart';
+import 'package:dskplay/models/radio_model.dart';
 import 'package:dskplay/models/position_data.dart';
 import 'package:dskplay/services/cast_service.dart';
 import 'package:dskplay/services/cloud_backup_service.dart';
@@ -36,6 +39,7 @@ import 'package:dskplay/services/io_service.dart' show ChunkedHttpAudioSource;
 import 'package:dskplay/services/listening_stats_service.dart';
 import 'package:dskplay/services/playlists_manager.dart';
 import 'package:dskplay/services/podcast_manager.dart';
+import 'package:dskplay/services/radio_song_info.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/utilities/map_utils.dart';
 import 'package:dskplay/utilities/mediaitem.dart';
@@ -47,6 +51,7 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart' show WidgetsBindingObserver;
 import 'package:hive/hive.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:rxdart/rxdart.dart';
 
 class DskPlayAudioHandler extends BaseAudioHandler {
@@ -338,7 +343,95 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     logger.log(message, error: error, stackTrace: stackTrace);
   }
 
+  // La emisora que suena, tal como se publico: base para pintar encima la
+  // cancion que anuncia el stream y para volver a ella cuando calla.
+  MediaItem? _radioItem;
+  String? _radioSongTitle;
+  // El reproductor nativo conserva el ultimo titulo al cambiar de fuente: el
+  // de la emisora anterior se ignora hasta que llegue otro.
+  String? _staleRadioTitle;
+
+  Future<void> _onRadioSongTitle(IcyInfo? info) async {
+    final raw = info?.title;
+    if (raw != null) {
+      if (raw == _staleRadioTitle) return;
+      _staleRadioTitle = null;
+    }
+    final station = _radioItem;
+    if (station == null || mediaItem.valueOrNull?.id != station.id) return;
+    if (raw == _radioSongTitle) return;
+    _radioSongTitle = raw;
+
+    void publish(MediaItem item) {
+      mediaItem.add(item);
+      queue.add([item]);
+    }
+
+    final song = parseIcyTitle(raw);
+    if (song == null || song.title == station.title) {
+      publish(station);
+      return;
+    }
+
+    final item = station.copyWith(
+      title: song.title,
+      artist: song.artist ?? station.title,
+      extras: {
+        ...?station.extras,
+        'songDetected': true,
+        // Null si el stream no separa artista: `artist` es entonces la emisora.
+        'songArtist': song.artist,
+      },
+    );
+    addRadioSongToHistory(station.id, song.artist, song.title);
+
+    MediaItem withCover(String cover) => item.copyWith(
+      artUri: Uri.parse(cover),
+      extras: {
+        ...?item.extras,
+        'highResImage': cover,
+        'artWorkPath': cover,
+        'stationImage': station.extras?['highResImage'],
+      },
+    );
+
+    // Algunas emisoras mandan la caratula en StreamUrl (otras, su web).
+    final sent = Uri.tryParse(info?.url ?? '');
+    if (sent != null &&
+        (sent.isScheme('http') || sent.isScheme('https')) &&
+        RegExp(
+          r'\.(jpe?g|png|webp)$',
+          caseSensitive: false,
+        ).hasMatch(sent.path)) {
+      publish(withCover(sent.toString()));
+      return;
+    }
+
+    publish(item);
+    if (song.artist == null) return;
+
+    try {
+      final cover = await fetchRadioCover(song.artist!, song.title);
+      // Mientras se buscaba puede haber cambiado la cancion o la emisora.
+      if (cover == null ||
+          _radioSongTitle != raw ||
+          mediaItem.valueOrNull?.id != station.id) {
+        return;
+      }
+      publish(withCover(cover));
+    } catch (e, stackTrace) {
+      logger.log('Radio cover lookup failed', error: e, stackTrace: stackTrace);
+    }
+  }
+
   void _setupEventSubscriptions() {
+    audioPlayer.icyMetadataStream.listen(
+      (metadata) => unawaited(_onRadioSongTitle(metadata?.info)),
+      onError: (error, stackTrace) {
+        _logStreamError('ICY metadata stream error', error, stackTrace);
+      },
+    );
+
     audioPlayer.playbackEventStream
         .throttleTime(const Duration(milliseconds: 100))
         .listen(
@@ -658,6 +751,24 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     try {
       if (mediaItem.valueOrNull != null) return;
       if (!rememberLastPlayback.value) return;
+
+      final station = _lastRadioStation();
+      if (station != null) {
+        // Una imagen en data URI no se convierte a archivo hasta dar a play.
+        final item = mapToMediaItem(_radioSongMap(station, station.image));
+        mediaItem.add(item);
+        queue.add([item]);
+        playbackState.add(
+          PlaybackState(
+            controls: _controls(false),
+            androidCompactActionIndices: const [0, 1, 2],
+            processingState: AudioProcessingState.ready,
+            queueIndex: 0,
+            updateTime: DateTime.now(),
+          ),
+        );
+        return;
+      }
 
       final persisted = _loadPersistedQueueState();
       final persistedPodcast = _loadPersistedPodcastState();
@@ -1991,6 +2102,27 @@ class DskPlayAudioHandler extends BaseAudioHandler {
 
   static const _lastQueueStateKey = 'lastQueueState';
   static const _lastPodcastStateKey = 'lastPodcastState';
+  // Id de la emisora si la radio fue lo ultimo que sono. Manda sobre los otros
+  // dos: guardar una cancion o un episodio la borra.
+  static const _lastRadioStationKey = 'lastRadioStation';
+
+  RadioStation? _lastRadioStation() {
+    if (!rememberLastPlayback.value) return null;
+    final id = Hive.box('user').get(_lastRadioStationKey);
+    return id is String ? findRadioStation(id) : null;
+  }
+
+  Map<String, dynamic> _radioSongMap(RadioStation station, String image) => {
+    'id': station.id,
+    'ytid': station.id, // Use radio ID as ytid for compatibility
+    'title': station.name,
+    'artist': station.genre ?? appL10n.uiRadioStationLabel,
+    'album': appL10n.uiLiveStream,
+    'highResImage': image,
+    'lowResImage': image,
+    'duration': null, // Radio streams are live
+    'isLive': true,
+  };
 
   void _persistQueueState() {
     if (!rememberLastPlayback.value) return;
@@ -2002,6 +2134,9 @@ class DskPlayAudioHandler extends BaseAudioHandler {
         );
         return;
       }
+      // Con la radio sonando la cola sigue siendo la de antes: no se toca.
+      if (mediaItem.valueOrNull?.extras?['isLive'] == true) return;
+
       // A file opened/shared from another app (see consumeSharedAudioFile)
       // shouldn't overwrite what a cold start remembers as "what you were
       // playing" - leave whatever was persisted before the share untouched.
@@ -2026,6 +2161,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
       // was last playing, if any - is what a cold start should resume.
       _currentPlayingPodcast = null;
       unawaited(userBox.delete(_lastPodcastStateKey));
+      unawaited(userBox.delete(_lastRadioStationKey));
       // Hive's box.put only writes into an in-memory buffer, flushed to disk
       // lazily (on close or once ~64KB accumulates) - a force-stop/kill -9
       // (unlike backgrounding, which gives the OS a chance to flush) wipes
@@ -2130,6 +2266,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     try {
       final userBox = Hive.box('user');
       unawaited(userBox.delete(_lastQueueStateKey));
+      unawaited(userBox.delete(_lastRadioStationKey));
       await userBox.put(_lastPodcastStateKey, {
         'episode': episode.toMap(),
         'podcastTitle': podcastTitle,
@@ -2226,6 +2363,9 @@ class DskPlayAudioHandler extends BaseAudioHandler {
   Map? _latestResumableSong() {
     if (!rememberLastPlayback.value) return null;
 
+    final station = _lastRadioStation();
+    if (station != null) return _radioSongMap(station, station.image);
+
     // Checked before anything else, mirroring play()'s priority: a podcast
     // episode never lives in _queueList/mediaItem on a cold start until
     // _restoreLastPlayedForDisplay() has run, so without this a caller that
@@ -2308,6 +2448,20 @@ class DskPlayAudioHandler extends BaseAudioHandler {
       return;
     }
 
+    if (song['isLive'] == true) {
+      final station = findRadioStation(song['ytid'].toString());
+      if (station != null) {
+        await playRadioStream(
+          id: station.id,
+          name: station.name,
+          streamUrl: station.streamUrl,
+          image: station.image,
+          genre: station.genre,
+        );
+      }
+      return;
+    }
+
     final normalisedSong = _normaliseResumableSong(song);
     if (normalisedSong == null) return;
 
@@ -2345,6 +2499,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
   static const _rootOffline = 'offline_songs';
   static const _rootRecent = 'recently_played';
   static const _rootQueue = 'current_queue';
+  static const _rootLibrary = 'library';
 
   @override
   Future<List<MediaItem>> getChildren(
@@ -2361,27 +2516,40 @@ class DskPlayAudioHandler extends BaseAudioHandler {
 
     if (parentMediaId == AudioService.browsableRootId) {
       return [
-        const MediaItem(
+        ...autoRootFolders(),
+        // Android Auto solo muestra 4 pestanas: lo demas va dentro de una.
+        MediaItem(
+          id: _rootLibrary,
+          title: appL10n.library,
+          playable: false,
+          extras: const {'isBrowsable': true},
+        ),
+      ];
+    }
+
+    if (parentMediaId == _rootLibrary) {
+      return [
+        MediaItem(
           id: _rootQueue,
-          title: 'Now Playing Queue',
+          title: appL10n.queue,
           playable: false,
           extras: {'isBrowsable': true},
         ),
-        const MediaItem(
+        MediaItem(
           id: _rootLiked,
-          title: 'Liked Songs',
+          title: appL10n.likedSongs,
           playable: false,
           extras: {'isBrowsable': true},
         ),
-        const MediaItem(
+        MediaItem(
           id: _rootOffline,
-          title: 'Downloaded',
+          title: appL10n.offlineSongs,
           playable: false,
           extras: {'isBrowsable': true},
         ),
-        const MediaItem(
+        MediaItem(
           id: _rootRecent,
-          title: 'Recently Played',
+          title: appL10n.recentlyPlayed,
           playable: false,
           extras: {'isBrowsable': true},
         ),
@@ -2407,7 +2575,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
             .map((s) => mapToMediaItem(s).copyWith(playable: true))
             .toList();
       default:
-        return [];
+        return await autoChildren(parentMediaId) ?? [];
     }
   }
 
@@ -2485,6 +2653,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     String mediaId, [
     Map<String, dynamic>? extras,
   ]) async {
+    if (await autoPlay(this, mediaId)) return;
     final song = _findSongByYtid(_ytidFromMediaId(mediaId));
     if (song == null) {
       logger.log('No resumable song found for media id: $mediaId');
@@ -2847,6 +3016,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     await Future.wait([
       userBox.delete(_lastQueueStateKey),
       userBox.delete(_lastPodcastStateKey),
+      userBox.delete(_lastRadioStationKey),
       userBox.delete('nowPlayingSource'),
     ]);
     await userBox.flush();
@@ -3002,7 +3172,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
       }
 
       if (playback == null) {
-        _lastError = 'Failed to get song URL';
+        _lastError = appL10n.uiSongUrlFailed;
         // El estado optimista ya salio: hay que deshacerlo o se queda el
         // spinner colgado para siempre.
         _updatePlaybackState();
@@ -3342,18 +3512,38 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     String? genre,
   }) async {
     try {
+      // Una imagen elegida del movil llega como data URI: la notificacion
+      // necesita un archivo (y el mapa no debe cargar con todo el base64).
+      if (image.startsWith('data:')) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/radio_${image.hashCode}.jpg');
+        if (!await file.exists()) {
+          await file.writeAsBytes(UriData.parse(image).contentAsBytes());
+        }
+        image = file.uri.toString();
+      }
       // Create a song-like map for the radio stream
       final radioSong = {
-        'id': id,
-        'ytid': id, // Use radio ID as ytid for compatibility
-        'title': name,
-        'artist': genre ?? 'Radio Station',
-        'album': 'Live Stream',
-        'highResImage': image,
-        'lowResImage': image,
-        'duration': null, // Radio streams are live
-        'isLive': true,
+        ..._radioSongMap(
+          RadioStation(
+            id: id,
+            name: name,
+            streamUrl: streamUrl,
+            image: image,
+            genre: genre,
+          ),
+          image,
+        ),
+        // Con la imagen en archivo, la notificacion la lee directamente.
+        if (image.startsWith('file://'))
+          'artworkPath': Uri.parse(image).toFilePath(),
       };
+      if (rememberLastPlayback.value) {
+        final userBox = Hive.box('user');
+        unawaited(
+          userBox.put(_lastRadioStationKey, id).then((_) => userBox.flush()),
+        );
+      }
       // A different source is now playing - stop the throttled position
       // listener from overwriting the podcast episode's saved resume point.
       _currentPlayingPodcast = null;
@@ -3369,8 +3559,15 @@ class DskPlayAudioHandler extends BaseAudioHandler {
 
       // Update media item and queue for mini player visibility
       final mediaItem = mapToMediaItem(radioSong);
+      final sameStation = _radioItem?.id == mediaItem.id;
+      final lastInfo = audioPlayer.icyMetadata?.info;
+      _staleRadioTitle = sameStation ? null : lastInfo?.title;
+      _radioItem = mediaItem;
+      _radioSongTitle = null;
       this.mediaItem.add(mediaItem);
       queue.add([mediaItem]);
+      // Repetir la misma emisora no vuelve a emitir el titulo: se recupera.
+      if (sameStation) unawaited(_onRadioSongTitle(lastInfo));
 
       // Igual que en playSong: primer plano arriba antes de esperar nada.
       _emitOptimisticLoadingState(queueIndex: 0);
@@ -3637,7 +3834,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
         logger.log(
           'Failed to build audio source for podcast episode: ${episodeSong['id']}',
         );
-        _lastError = 'Failed to load podcast episode';
+        _lastError = appL10n.uiEpisodeLoadFailed;
         _currentPlayingPodcast = null;
         _updatePlaybackState();
         return false;
@@ -3819,7 +4016,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
         // Mandarle a la tele el m4a fragmentado es garantia de diez segundos y
         // a otra cosa: si no hay remux, no hay envio.
         if (localSource == null) {
-          _lastError = 'No se pudo preparar la cancion para la tele';
+          _lastError = appL10n.uiCastPrepareFailed;
           logger.log('Cast: sin remux para $ytid, no se envia');
           return _castPreparationFailed();
         }
@@ -3973,7 +4170,7 @@ class DskPlayAudioHandler extends BaseAudioHandler {
     if (!ok) {
       castService.activeDevice.value = null;
       await _resumeLocallyAfterCast(autoplay: true, position: position);
-      return _lastError ?? 'No se pudo conectar con el dispositivo';
+      return _lastError ?? appL10n.uiCastConnectFailed;
     }
     return null;
   }

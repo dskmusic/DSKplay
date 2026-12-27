@@ -142,8 +142,8 @@ class OfflinePlaylistService {
     final notifications = DownloadNotificationService();
     final title = playlist['title']?.toString() ?? '';
     final notificationTitle = title.isEmpty
-        ? 'Descargando lista'
-        : 'Descargando: $title';
+        ? appL10n.uiDownloadingList
+        : appL10n.uiDownloadingNamed(title);
     void onProgressChanged() {
       unawaited(
         notifications.showProgress(

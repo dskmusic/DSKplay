@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 
 import 'package:dskplay/main.dart';
@@ -100,8 +101,8 @@ class SpotifyImportService {
     var added = 0;
     var done = 0;
     final label = extras > 0
-        ? 'tu biblioteca de Spotify'
-        : (jobs.length == 1 ? jobs.single.name : '${jobs.length} listas');
+        ? appL10n.uiYourSpotifyLibrary
+        : (jobs.length == 1 ? jobs.single.name : appL10n.uiListsCount(jobs.length));
     void publish({required bool running}) {
       progress.value = SpotifyImportProgress(
         playlistName: label,
@@ -117,7 +118,7 @@ class SpotifyImportService {
     // que importar y descargar a la vez se pisan el título. Si alguna vez
     // molesta, el arreglo está en el lado nativo, no aquí.
     final notifications = DownloadNotificationService();
-    final title = 'Importando "$label"';
+    final title = appL10n.uiImportingNamed(label);
     await DownloadForegroundService.acquire();
     unawaited(notifications.showProgress(title, progress: 0));
 
@@ -183,7 +184,7 @@ class SpotifyImportService {
       DownloadForegroundService.release();
       unawaited(
         notifications.showResult(
-          '$added de $total elementos importados en "$label"',
+          appL10n.uiImportedCount(added, total, label),
           success: added > 0,
         ),
       );

@@ -157,6 +157,7 @@ class PlaylistBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
           child: Row(
             children: [
+              if (reorderHandle != null) reorderHandle!,
               if (isFolder)
                 _buildFolderIcon(colorScheme)
               else
@@ -215,7 +216,6 @@ class PlaylistBar extends StatelessWidget {
                   ],
                 ),
               ),
-              if (reorderHandle != null) reorderHandle!,
               if (showBuildActions) ...[
                 const SizedBox(width: 4),
                 OverflowMenuButton<String>(
@@ -415,7 +415,7 @@ class PlaylistBar extends StatelessWidget {
                         buildPopupMenuItem<String>(
                           value: 'pin_shortcut',
                           icon: FluentIcons.add_circle_24_regular,
-                          label: 'Añadir al escritorio',
+                          label: appL10n.uiAddToHomeScreen,
                           colorScheme: colorScheme,
                         ),
                     ];
@@ -694,8 +694,8 @@ class PlaylistBar extends StatelessWidget {
     final title = fullPlaylist['title']?.toString() ?? '';
     final notifications = DownloadNotificationService();
     final notificationTitle = title.isEmpty
-        ? 'Descargando lista'
-        : 'Descargando: $title';
+        ? appL10n.uiDownloadingList
+        : appL10n.uiDownloadingNamed(title);
 
     unawaited(notifications.showProgress(notificationTitle, progress: 0));
     final result = await exportPlaylistToDevice(

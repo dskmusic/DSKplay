@@ -1,3 +1,4 @@
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -117,7 +118,7 @@ Widget buildAbLoopButton(
           ),
         ),
         iconSize: size,
-        tooltip: 'Bucle A-B',
+        tooltip: appL10n.uiAbLoop,
         style: IconButton.styleFrom(
           backgroundColor: isActive
               ? colorScheme.primary.withValues(alpha: 0.15)
@@ -150,7 +151,7 @@ Future<void> _openAbLoop(BuildContext context, dynamic song, double inset) async
   final src = await resolveAudioSource(context, nav, full);
   if (!context.mounted) return;
   if (src.path == null) {
-    showToast(context, 'No se pudo obtener el audio para el bucle A-B');
+    showToast(context, appL10n.uiAbAudioFailed);
     return;
   }
   // Decodificar tarda unos segundos: spinner para que no parezca roto.
@@ -167,7 +168,7 @@ Future<void> _openAbLoop(BuildContext context, dynamic song, double inset) async
   if (!context.mounted) return;
   if (samples == null) {
     if (src.temp) File(src.path!).delete().ignore();
-    showToast(context, 'No se pudo analizar el audio');
+    showToast(context, appL10n.uiAbAnalyzeFailed);
     return;
   }
   await showModalBottomSheet<void>(
@@ -388,14 +389,14 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
               Row(
                 children: [
                   Text(
-                    'Bucle A-B',
+                    appL10n.uiAbLoop,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const Spacer(),
                   if (active)
                     TextButton.icon(
                       icon: const Icon(Icons.clear, size: 18),
-                      label: const Text('Quitar bucle'),
+                      label: Text(appL10n.uiRemoveLoop),
                       onPressed: () => stopAbLoop(),
                     ),
                 ],
@@ -443,7 +444,7 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                         IconButton(
                           iconSize: 20,
                           visualDensity: VisualDensity.compact,
-                          tooltip: 'Editar tramo',
+                          tooltip: appL10n.uiEditSection,
                           icon: const Icon(Icons.content_cut),
                           onPressed: _edit,
                         ),
@@ -460,7 +461,7 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   Text(
-                    'Pellizca para hacer zoom',
+                    appL10n.uiPinchToZoom,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -483,25 +484,25 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                     ActionChip(
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      label: const Text('A aquí'),
+                      label: Text(appL10n.uiAHere),
                       onPressed: () => _markHere(true),
                     ),
                     ActionChip(
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      label: const Text('B aquí'),
+                      label: Text(appL10n.uiBHere),
                       onPressed: () => _markHere(false),
                     ),
                     ActionChip(
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      label: const Text('Todo'),
+                      label: Text(appL10n.uiAll),
                       onPressed: () => setState(() => _setView(0, 1)),
                     ),
                     ActionChip(
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      label: const Text('Tramo'),
+                      label: Text(appL10n.uiSection),
                       onPressed: () => setState(() {
                         final m = math.max((_b - _a) * .15, _minLen * .1);
                         _setView(_a - m, _b + m);

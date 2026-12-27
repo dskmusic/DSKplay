@@ -19,6 +19,8 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'dart:async';
+
 import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/main.dart';
 import 'package:dskplay/models/podcast_model.dart';
@@ -73,6 +75,50 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
     with SingleTickerProviderStateMixin {
   final ValueNotifier<double?> _downloadProgress = ValueNotifier(null);
   late final _slidableController = SlidableController(this);
+
+  // Parte del ancho que hay que arrastrar para marcar/desmarcar.
+  static const _toggleThreshold = 0.28;
+
+  @override
+  void initState() {
+    super.initState();
+    _slidableController.endGesture.addListener(_handleSwipeEnd);
+  }
+
+  void _toggleListened() => podcastManager.setListened(
+    widget.episode.key,
+    listened: !podcastManager.isListened(widget.episode.key),
+  );
+
+  // Con un golpe muy rapido el DismissiblePane aun no esta montado y la
+  // libreria deja el panel abierto: se alterna y se cierra aqui.
+  void _handleSwipeEnd() {
+    if (_slidableController.isDismissibleReady ||
+        _slidableController.ratio >= -_toggleThreshold) {
+      return;
+    }
+    scheduleMicrotask(() {
+      if (mounted) unawaited(_closeThenToggle());
+    });
+  }
+
+  // Primero vuelve la fila y despues se marca: el repintado que provoca
+  // marcar no puede frenar la animacion. No se espera al future de close():
+  // si otro gesto la cancela nunca termina y la marca se perderia.
+  Future<void> _closeThenToggle() async {
+    final key = widget.episode.key;
+    unawaited(
+      _slidableController.close(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 170));
+    await podcastManager.setListened(
+      key,
+      listened: !podcastManager.isListened(key),
+    );
+  }
 
   @override
   void dispose() {
@@ -149,15 +195,10 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
               ? colorScheme.primaryContainer.withValues(alpha: 0.3)
               : colorScheme.surfaceContainerLow,
           child: InkWell(
-            onTap: widget.selectionMode
-                ? widget.onSelectToggle
-                : widget.onTap,
+            onTap: widget.selectionMode ? widget.onSelectToggle : widget.onTap,
             onLongPress: widget.onLongPress,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 8,
-                horizontal: 10,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               child: Row(
                 children: [
                   if (widget.selectionMode)
@@ -314,14 +355,14 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
               backgroundColor: colorScheme.primaryContainer,
               foregroundColor: colorScheme.onPrimaryContainer,
               icon: FluentIcons.receipt_play_24_regular,
-              label: 'Siguiente',
+              label: appL10n.uiNext,
             ),
             SlidableAction(
               onPressed: (_) => _handleAddToQueue(),
               backgroundColor: colorScheme.primaryContainer,
               foregroundColor: colorScheme.onPrimaryContainer,
               icon: FluentIcons.text_bullet_list_add_24_regular,
-              label: 'Cola',
+              label: appL10n.queue,
             ),
             SlidableAction(
               onPressed: (_) => _handleDownloadTap(),
@@ -330,7 +371,7 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
               icon: isDownloaded
                   ? FluentIcons.checkmark_circle_24_filled
                   : FluentIcons.arrow_download_24_regular,
-              label: isDownloaded ? 'Quitar' : 'Descargar',
+              label: isDownloaded ? appL10n.uiRemove : appL10n.download,
             ),
           ]),
           // A full swipe past the reveal width flips the listened state and
@@ -338,17 +379,15 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
           // swipe-to-toggle instead of requiring a reveal-then-tap.
           endActionPane: ActionPane(
             motion: const DrawerMotion(),
-            extentRatio: 0.28,
+            extentRatio: _toggleThreshold,
+            // Por encima de extentRatio a proposito: el panel nunca se queda
+            // abierto a medias; o alterna, o vuelve a su sitio.
+            openThreshold: 0.9,
+            closeThreshold: 0.9,
             dismissible: DismissiblePane(
-              dismissThreshold: 0.28,
+              dismissThreshold: _toggleThreshold,
               confirmDismiss: () async {
-                podcastManager.setListened(episode.key, listened: !isListened);
-                // Snappier close than the library default, with a small
-                // overshoot for a subtle bounce back into place.
-                _slidableController.close(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOutBack,
-                );
+                unawaited(_closeThenToggle());
                 return false;
               },
               onDismissed: () {},
@@ -364,7 +403,7 @@ class _PodcastEpisodeBarState extends State<PodcastEpisodeBar>
                 icon: isListened
                     ? FluentIcons.checkmark_circle_24_regular
                     : FluentIcons.checkmark_circle_24_filled,
-                label: isListened ? 'Pendiente' : 'Escuchado',
+                label: isListened ? appL10n.uiUnplayed : appL10n.uiListened,
               ),
             ],
           ),

@@ -38,28 +38,24 @@ import 'package:flutter/material.dart';
 /// Los tres exportadores de Spotify a CSV que entiende el parser. Los dos
 /// primeros sacan una lista cada vez; TuneMyMusic puede volcar la biblioteca
 /// entera (varias listas en un mismo archivo).
-const _exporters = [
+get _exporters => [
   (
     name: 'Chosic',
     url: 'https://www.chosic.com/spotify-playlist-exporter/',
     description:
-        'Una lista cada vez. Pega el enlace de la lista y descarga '
-        'el CSV.',
+        appL10n.uiChosicHelp,
   ),
   (
     name: 'Exportify',
     url: 'https://exportify.net/',
     description:
-        'Una lista cada vez. Entra con tu cuenta de Spotify y '
-        'exporta la lista que quieras.',
+        appL10n.uiExportifyHelp,
   ),
   (
     name: 'TuneMyMusic',
     url: 'https://www.tunemymusic.com/',
     description:
-        'Listas sueltas o la biblioteca entera: en ese caso el CSV '
-        'trae varias listas más tus canciones, álbumes y artistas '
-        'favoritos, y aquí se importa todo.',
+        appL10n.uiTuneMyMusicHelp,
   ),
 ];
 
@@ -93,9 +89,9 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text('¿Desde qué servicio exportas?'),
+              child: Text(appL10n.uiWhichExportService),
             ),
             for (final exporter in _exporters)
               ListTile(
@@ -147,7 +143,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
     if (total == 0) {
       showToast(
         context,
-        'No se han encontrado canciones en el CSV',
+        appL10n.uiNoSongsInCsv,
         icon: FluentIcons.error_circle_24_regular,
       );
       return;
@@ -159,16 +155,16 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
     if (playlists.length == 1 &&
         typedName.isEmpty &&
         (playlists.single.name ?? '').isEmpty) {
-      showToast(context, 'Ponle un nombre a la lista');
+      showToast(context, appL10n.uiNameTheList);
       return;
     }
 
     final extras = [
-      if (playlists.isNotEmpty) '${playlists.length} listas',
+      if (playlists.isNotEmpty) appL10n.uiListsCount(playlists.length),
       if (library.likedSongs.isNotEmpty)
-        '${library.likedSongs.length} canciones que te gustan',
-      if (library.albums.isNotEmpty) '${library.albums.length} álbumes',
-      if (library.artists.isNotEmpty) '${library.artists.length} artistas',
+        appL10n.uiLikedSongsCount(library.likedSongs.length),
+      if (library.albums.isNotEmpty) appL10n.uiAlbumsCount(library.albums.length),
+      if (library.artists.isNotEmpty) appL10n.uiArtistsCount(library.artists.length),
     ];
     final isLibrary =
         library.likedSongs.isNotEmpty ||
@@ -180,8 +176,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
         context: context,
         builder: (dialogContext) => ConfirmationDialog(
           confirmationMessage:
-              'El CSV trae ${extras.join(', ')}: $total elementos en total. '
-              'Las listas se crearán y lo demás se marcará como favorito.',
+              appL10n.uiCsvSummary(extras.join(', '), total),
           submitMessage: dialogContext.l10n!.confirm,
           onCancel: () => Navigator.of(dialogContext).pop(false),
           onSubmit: () => Navigator.of(dialogContext).pop(true),
@@ -195,7 +190,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
       var name = playlists.length == 1 && typedName.isNotEmpty
           ? typedName
           : (playlist.name ?? typedName);
-      if (name.isEmpty) name = 'Lista importada';
+      if (name.isEmpty) name = appL10n.uiImportedList;
       final (_, playlistId) = createCustomPlaylist(name, null, context);
       jobs.add((playlistId: playlistId, name: name, tracks: playlist.tracks));
     }
@@ -210,8 +205,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
     );
     showToast(
       context,
-      'Importando $total elementos. Puedes salir de la app: sigue en la '
-      'notificación.',
+      appL10n.uiImportingItems(total),
       duration: const Duration(seconds: 5),
     );
   }
@@ -219,7 +213,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Importar listas de Spotify')),
+      appBar: AppBar(title: Text(appL10n.uiImportSpotify)),
       body: ValueListenableBuilder<SpotifyImportProgress?>(
         valueListenable: spotifyImportService.progress,
         builder: (context, progress, _) {
@@ -228,36 +222,29 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
               Text(
-                'Exporta tus listas de Spotify como CSV en Chosic, Exportify '
-                'o TuneMyMusic, elige el archivo o pega su contenido aquí '
-                'abajo y DSK Play buscará cada canción en YouTube. Si el CSV '
-                'es de la biblioteca entera también se marcan tus canciones, '
-                'álbumes y artistas favoritos. La '
-                'importación sigue en marcha aunque salgas de esta pantalla '
-                'o cierres la app.',
+                appL10n.uiSpotifyIntro,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: running ? null : _openExporter,
                 icon: const Icon(FluentIcons.open_24_regular),
-                label: const Text('Abrir un exportador (elige cuál)'),
+                label: Text(appL10n.uiOpenExporter),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: running ? null : _pickCsv,
                 icon: const Icon(FluentIcons.document_add_24_regular),
-                label: const Text('Elegir archivo CSV'),
+                label: Text(appL10n.uiChooseCsv),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _nameController,
                 enabled: !running,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre de la lista',
+                decoration: InputDecoration(
+                  labelText: appL10n.uiListName,
                   helperText:
-                      'Si el CSV trae varias listas se usan sus '
-                      'propios nombres',
+                      appL10n.uiSeveralListsHint,
                   filled: true,
                   border: OutlineInputBorder(),
                 ),
@@ -268,8 +255,8 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
                 enabled: !running,
                 minLines: 6,
                 maxLines: 12,
-                decoration: const InputDecoration(
-                  labelText: 'Pegar CSV',
+                decoration: InputDecoration(
+                  labelText: appL10n.uiPasteCsv,
                   alignLabelWithHint: true,
                   filled: true,
                   border: OutlineInputBorder(),
@@ -283,8 +270,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      '${progress.added} de ${progress.total} elementos '
-                      'importados en "${progress.playlistName}"',
+                      appL10n.uiImportedCount(progress.added, progress.total, progress.playlistName),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -292,7 +278,7 @@ class _SpotifyImportPageState extends State<SpotifyImportPage> {
                 FilledButton.icon(
                   onPressed: _import,
                   icon: const Icon(FluentIcons.arrow_import_24_regular),
-                  label: const Text('Importar'),
+                  label: Text(appL10n.uiImport),
                 ),
               ],
               const MiniPlayerBottomSpace(),
@@ -316,14 +302,13 @@ class _RunningSection extends StatelessWidget {
         LinearProgressIndicator(value: progress.fraction),
         const SizedBox(height: 8),
         Text(
-          'Buscando ${progress.done} de ${progress.total} elementos '
-          '(${progress.added} añadidos)...',
+          appL10n.uiSearchingProgress(progress.done, progress.total, progress.added),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: spotifyImportService.cancel,
-          child: const Text('Cancelar'),
+          child: Text(appL10n.cancel),
         ),
       ],
     );

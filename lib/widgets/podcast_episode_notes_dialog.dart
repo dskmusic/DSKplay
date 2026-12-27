@@ -52,8 +52,8 @@ Future<void> showEpisodeNotesDialog(
           autofocus: true,
           minLines: 6,
           maxLines: 14,
-          decoration: const InputDecoration(
-            hintText: 'Escribe tus notas sobre este episodio...',
+          decoration: InputDecoration(
+            hintText: appL10n.uiEpisodeNotesHint,
             border: OutlineInputBorder(),
           ),
         ),

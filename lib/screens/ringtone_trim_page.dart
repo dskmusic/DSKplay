@@ -1,3 +1,4 @@
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -793,7 +794,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     if (!mounted) return;
     setState(() => _rendering = false);
     if (!ok) {
-      showToast(context, 'No se pudo generar la preescucha');
+      showToast(context, appL10n.uiPreviewFailed);
       return;
     }
     final prev = _resultPath;
@@ -848,7 +849,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
   EditSpec? _currentSpec({String format = 'mp3'}) {
     final whole = _a <= .0005 && _b >= .9995;
     if (_removeInside && whole) {
-      showToast(context, 'Esa selección quitaría todo el audio');
+      showToast(context, appL10n.uiSelectionRemovesAll);
       return null;
     }
     return EditSpec(
@@ -908,7 +909,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _rendering = false);
-      showToast(context, 'No se pudo aplicar');
+      showToast(context, appL10n.uiApplyFailed);
       return;
     }
     // Un Mantener nuevo descarta lo que se podia rehacer.
@@ -941,18 +942,17 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          content: const Text(
-            'Si grabas, se perderá lo que no hayas guardado en el editor. '
-            '¿Continuar?',
+          content: Text(
+            appL10n.uiRecordLosesEdits,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Volver'),
+              child: Text(appL10n.back),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Grabar'),
+              child: Text(appL10n.uiRecord),
             ),
           ],
         ),
@@ -976,7 +976,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       ..add(path);
     _history.clear();
     _redoStack.clear();
-    _title = 'Grabación';
+    _title = appL10n.uiRecording;
     await _loadSource(path);
   }
 
@@ -1029,7 +1029,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     if (!mounted) return;
     setState(() => _rendering = false);
     if (!ok) {
-      showToast(context, 'No se pudo preparar el audio');
+      showToast(context, appL10n.uiPrepareAudioFailed);
       return;
     }
     // El fichero no se borra aqui: la app destino lo lee despues de cerrarse
@@ -1067,15 +1067,15 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('Guardar como'),
+          title: Text(appL10n.uiSaveAs),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: ctl,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre',
+                decoration: InputDecoration(
+                  labelText: appL10n.name,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1086,7 +1086,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                 dense: true,
                 leading: const Icon(Icons.folder_outlined),
                 title: Text(
-                  dir?.split('/').last ?? 'Grabaciones',
+                  dir?.split('/').last ?? appL10n.uiRecordings,
                 ),
                 subtitle: Text(
                   dir ?? recordingsDirPath,
@@ -1098,7 +1098,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     final picked = await FilePicker.getDirectoryPath();
                     if (picked != null) setD(() => dir = picked);
                   },
-                  child: const Text('Elegir…'),
+                  child: Text(appL10n.uiChoose),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1119,7 +1119,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text(appL10n.cancel),
             ),
             FilledButton(
               onPressed: () {
@@ -1131,7 +1131,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                   dir: dir,
                 ));
               },
-              child: const Text('Guardar'),
+              child: Text(appL10n.uiSave),
             ),
           ],
         ),
@@ -1154,18 +1154,18 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.mic),
-            tooltip: 'Grabar',
+            tooltip: appL10n.uiRecord,
             onPressed: _rendering ? null : _recordNew,
           ),
         ],
-        title: Text(widget.forRingtone ? 'Establecer como tono' : 'Editar audio'),
+        title: Text(widget.forRingtone ? appL10n.uiSetAsRingtone : appL10n.uiEditAudio),
       ),
       // SafeArea: el scroll termina sobre la barra de navegacion de Android en
       // vez de pasar por debajo (la app va de borde a borde).
       body: SafeArea(
         top: false,
         child: _failed
-          ? const Center(child: Text('No se pudo leer el audio'))
+          ? Center(child: Text(appL10n.uiReadAudioFailed))
           : _samples == null
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -1186,12 +1186,12 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                       IconButton(
                         onPressed: _history.isEmpty || _rendering ? null : _undo,
                         icon: const Icon(Icons.undo),
-                        tooltip: 'Deshacer',
+                        tooltip: appL10n.undo,
                       ),
                       IconButton(
                         onPressed: _redoStack.isEmpty || _rendering ? null : _redo,
                         icon: const Icon(Icons.redo),
-                        tooltip: 'Rehacer',
+                        tooltip: appL10n.uiRedo,
                       ),
                     ],
                   ),
@@ -1240,11 +1240,11 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Vista ${_fmt(_at(_vs))} – ${_fmt(_at(_ve))}',
+                        appL10n.uiViewRange(_fmt(_at(_vs)), _fmt(_at(_ve))),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       Text(
-                        'Pellizca para hacer zoom',
+                        appL10n.uiPinchToZoom,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -1254,11 +1254,11 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ActionChip(
-                        label: const Text('Todo'),
+                        label: Text(appL10n.uiAll),
                         onPressed: () => setState(() => _setView(0, 1)),
                       ),
                       ActionChip(
-                        label: const Text('Selección'),
+                        label: Text(appL10n.uiSelection),
                         onPressed: () => setState(_zoomToSelection),
                       ),
                       FilterChip(
@@ -1272,7 +1272,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                       // Bucle: solo icono, se enciende de color.
                       IconButton.filledTonal(
                         isSelected: _loop,
-                        tooltip: 'Bucle',
+                        tooltip: appL10n.uiLoop,
                         icon: const Icon(Icons.repeat),
                         selectedIcon: const Icon(Icons.repeat_on),
                         visualDensity: VisualDensity.compact,
@@ -1294,14 +1294,13 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  _timeField('Inicio', true, _startCtl),
+                  _timeField(appL10n.uiStart, true, _startCtl),
                   const SizedBox(height: 12),
-                  _timeField('Fin', false, _endCtl),
+                  _timeField(appL10n.uiEnd, false, _endCtl),
                   const SizedBox(height: 8),
                   Center(
                     child: Text(
-                      'Selección ${_fmt(_at(_b) - _at(_a))}'
-                      '  ·  Resultado ${_fmt(_resultDuration)}',
+                      appL10n.uiSelectionResult(_fmt(_at(_b) - _at(_a)), _fmt(_resultDuration)),
                       style: TextStyle(color: cs.primary),
                     ),
                   ),
@@ -1317,7 +1316,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                           return IconButton.filledTonal(
                             visualDensity: VisualDensity.compact,
                             onPressed: _togglePreview,
-                            tooltip: playing ? 'Parar' : 'Preescuchar',
+                            tooltip: playing ? appL10n.uiStop : appL10n.uiPreListen,
                             icon: Icon(playing ? Icons.stop : Icons.play_arrow),
                           );
                         },
@@ -1329,16 +1328,16 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                           fit: BoxFit.scaleDown,
                           child: SegmentedButton<bool>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: false,
                         icon: Icon(Icons.content_cut, size: 18),
-                        label: Text('Conservar'),
+                        label: Text(appL10n.uiKeep),
                       ),
                       ButtonSegment(
                         value: true,
                         icon: Icon(Icons.delete_outline, size: 18),
-                        label: Text('Quitar'),
+                        label: Text(appL10n.uiRemove),
                       ),
                     ],
                     selected: {_removeInside},
@@ -1352,7 +1351,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                       IconButton.filled(
                         visualDensity: VisualDensity.compact,
                         onPressed: _canApply ? _apply : null,
-                        tooltip: 'Mantener',
+                        tooltip: appL10n.uiKeepSel,
                         icon: const Icon(Icons.check),
                       ),
                     ],
@@ -1368,7 +1367,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                         child: FilledButton(
                           onPressed: _accept,
                           child: Text(
-                            widget.forRingtone ? 'Establecer' : 'Guardar como…',
+                            widget.forRingtone ? appL10n.uiSet : appL10n.uiSaveAsDots,
                           ),
                         ),
                       ),
@@ -1378,7 +1377,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                           child: OutlinedButton.icon(
                             onPressed: _rendering ? null : _share,
                             icon: const Icon(Icons.share),
-                            label: const Text('Compartir'),
+                            label: Text(appL10n.share),
                           ),
                         ),
                       ],
@@ -1407,17 +1406,17 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: const Text(
-          'Si sales ahora, se perderá lo que no hayas guardado.',
+        content: Text(
+          appL10n.uiLeaveLosesEdits,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Seguir editando'),
+            child: Text(appL10n.uiKeepEditing),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Salir'),
+            child: Text(appL10n.uiExit),
           ),
         ],
       ),
@@ -1461,21 +1460,20 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
     clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
       leading: const Icon(Icons.tune),
-      title: const Text('Efectos'),
-      subtitle: _fxActive ? const Text('Activos') : null,
+      title: Text(appL10n.uiEffects),
+      subtitle: _fxActive ? Text(appL10n.uiActive) : null,
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            'En vivo: se oyen al preescuchar. Con renderizado: hay que pulsar '
-            '«Previsualizar» (abajo) para oírlos; tarda un momento.',
+            appL10n.uiEffectsHelp,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-        Text('En vivo', style: Theme.of(context).textTheme.titleSmall),
+        Text(appL10n.uiLive, style: Theme.of(context).textTheme.titleSmall),
         _slider(
-          'Velocidad',
+          appL10n.uiSpeed,
           '${_speed.toStringAsFixed(2)}×',
           _speed,
           .5,
@@ -1484,7 +1482,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _speed = (v * 20).round() / 20,
         ),
         _slider(
-          'Tono',
+          appL10n.uiPitch,
           '${_pitch > 0 ? '+' : ''}${_pitch.toStringAsFixed(0)} st',
           _pitch,
           -6,
@@ -1493,7 +1491,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _pitch = v.roundToDouble(),
         ),
         _slider(
-          'Graves',
+          appL10n.uiBass,
           '${_bass > 0 ? '+' : ''}${_bass.toStringAsFixed(0)} dB',
           _bass,
           -10,
@@ -1502,7 +1500,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _bass = v.roundToDouble(),
         ),
         _slider(
-          'Agudos',
+          appL10n.uiTreble,
           '${_treble > 0 ? '+' : ''}${_treble.toStringAsFixed(0)} dB',
           _treble,
           -10,
@@ -1511,7 +1509,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _treble = v.roundToDouble(),
         ),
         _slider(
-          'Volumen',
+          appL10n.uiVolume,
           '${_gainDb > 0 ? '+' : ''}${_gainDb.toStringAsFixed(0)} dB',
           _gainDb,
           -12,
@@ -1520,7 +1518,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _gainDb = v.roundToDouble(),
         ),
         _slider(
-          'Fundido de entrada',
+          appL10n.uiFadeIn,
           '${_fadeIn.toStringAsFixed(1)} s',
           _fadeIn,
           0,
@@ -1529,7 +1527,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           (v) => _fadeIn = (v * 2).round() / 2,
         ),
         _slider(
-          'Fundido de salida',
+          appL10n.uiFadeOut,
           '${_fadeOut.toStringAsFixed(1)} s',
           _fadeOut,
           0,
@@ -1539,14 +1537,14 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Con renderizado',
+          appL10n.uiRendered,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        _fxSwitch('Invertir (al revés)', _reverse, (v) => _reverse = v),
-        _fxSwitch('Eco', _echo, (v) => _echo = v),
+        _fxSwitch(appL10n.uiReverse, _reverse, (v) => _reverse = v),
+        _fxSwitch(appL10n.uiEcho, _echo, (v) => _echo = v),
         if (_echo) ...[
           _rslider(
-            'Retardo',
+            appL10n.uiDelay,
             '${_echoMs.round()} ms',
             _echoMs,
             50,
@@ -1555,7 +1553,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             (v) => _echoMs = (v / 50).round() * 50.0,
           ),
           _rslider(
-            'Intensidad',
+            appL10n.uiIntensity,
             _echoDecay.toStringAsFixed(2),
             _echoDecay,
             .1,
@@ -1567,7 +1565,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
         _fxSwitch('Reverb', _reverb, (v) => _reverb = v),
         if (_reverb)
           _rslider(
-            'Cantidad',
+            appL10n.uiAmount,
             '${(_reverbAmt * 100).round()}%',
             _reverbAmt,
             0,
@@ -1576,10 +1574,10 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             (v) => _reverbAmt = (v * 10).round() / 10,
           ),
         _fxSwitch(
-          'Lo-fi (pocos bits)',
+          appL10n.uiLofi,
           _crush,
           (v) => _crush = v,
-          hint: 'Sonido de consola antigua',
+          hint: appL10n.uiRetroConsole,
         ),
         if (_crush)
           _rslider(
@@ -1592,27 +1590,27 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             (v) => _crushBits = v.roundToDouble(),
           ),
         _fxSwitch(
-          'Quitar voz',
+          appL10n.uiRemoveVocals,
           _voiceRemove,
           (v) => _voiceRemove = v,
-          hint: 'Quita lo centrado en estéreo; no es perfecto',
+          hint: appL10n.uiRemoveVocalsHelp,
         ),
-        _fxSwitch('Normalizar volumen', _normalize, (v) => _normalize = v),
+        _fxSwitch(appL10n.uiNormalizeVolume, _normalize, (v) => _normalize = v),
         _fxSwitch(
-          'Radio / teléfono',
+          appL10n.uiRadioPhone,
           _phone,
           (v) => _phone = v,
-          hint: 'Recorta graves y agudos',
+          hint: appL10n.uiCutsBassTreble,
         ),
         _fxSwitch(
-          'Reducir ruido',
+          appL10n.uiNoiseReduction,
           _denoise,
           (v) => _denoise = v,
-          hint: 'Útil en grabaciones',
+          hint: appL10n.uiUsefulForRecordings,
         ),
         if (_denoise)
           _rslider(
-            'Reducción',
+            appL10n.uiReduction,
             '${_denoiseDb.round()} dB',
             _denoiseDb,
             4,
@@ -1621,14 +1619,14 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             (v) => _denoiseDb = v.roundToDouble(),
           ),
         _fxSwitch(
-          'Compresor',
+          appL10n.uiCompressor,
           _compress,
           (v) => _compress = v,
-          hint: 'Iguala el volumen: sube lo flojo, frena lo fuerte',
+          hint: appL10n.uiCompressorHelp,
         ),
         if (_compress)
           _rslider(
-            'Fuerza',
+            appL10n.uiStrength,
             '${(_compAmt * 100).round()}%',
             _compAmt,
             0,
@@ -1636,10 +1634,10 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             10,
             (v) => _compAmt = (v * 10).round() / 10,
           ),
-        _fxSwitch('Distorsión', _distort, (v) => _distort = v),
+        _fxSwitch(appL10n.uiDistortion, _distort, (v) => _distort = v),
         if (_distort)
           _rslider(
-            'Ganancia',
+            appL10n.uiGain,
             '${(_distortAmt * 100).round()}%',
             _distortAmt,
             0,
@@ -1648,14 +1646,14 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
             (v) => _distortAmt = (v * 10).round() / 10,
           ),
         _fxSwitch(
-          'Estéreo ancho',
+          appL10n.uiWideStereo,
           _wide,
           (v) => _wide = v,
-          hint: 'Solo si el audio es estéreo',
+          hint: appL10n.uiStereoOnly,
         ),
         if (_wide)
           _rslider(
-            'Anchura',
+            appL10n.uiWidth,
             '${(_wideAmt * 100).round()}%',
             _wideAmt,
             0,
@@ -1667,12 +1665,12 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
         Wrap(
           spacing: 8,
           children: [
-            for (final m in const [
-              (null, 'Sin modulación'),
+            for (final m in [
+              (null, appL10n.uiNoModulation),
               ('chorus', 'Chorus'),
               ('flanger', 'Flanger'),
               ('phaser', 'Phaser'),
-              ('tremolo', 'Trémolo'),
+              ('tremolo', appL10n.uiTremolo),
               ('vibrato', 'Vibrato'),
             ])
               ChoiceChip(
@@ -1691,23 +1689,23 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           ],
         ),
         const SizedBox(height: 12),
-        Text('Voz', style: Theme.of(context).textTheme.titleSmall),
+        Text(appL10n.uiVoice, style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
           children: [
-            for (final v in const [
-              (null, 'Normal'),
-              ('ardilla', 'Ardilla'),
-              ('grave', 'Grave'),
-              ('robot', 'Robot'),
-              ('alien', 'Alienígena'),
-              ('nino', 'Niño'),
-              ('monstruo', 'Monstruo'),
-              ('demonio', 'Demonio'),
-              ('megafono', 'Megáfono'),
-              ('agua', 'Bajo el agua'),
-              ('fantasma', 'Fantasma'),
+            for (final v in [
+              (null, appL10n.uiVoiceNormal),
+              ('ardilla', appL10n.uiVoiceChipmunk),
+              ('grave', appL10n.uiVoiceDeep),
+              ('robot', appL10n.uiVoiceRobot),
+              ('alien', appL10n.uiVoiceAlien),
+              ('nino', appL10n.uiVoiceChild),
+              ('monstruo', appL10n.uiVoiceMonster),
+              ('demonio', appL10n.uiVoiceDemon),
+              ('megafono', appL10n.uiVoiceMegaphone),
+              ('agua', appL10n.uiVoiceUnderwater),
+              ('fantasma', appL10n.uiVoiceGhost),
             ])
               ChoiceChip(
                 showCheckmark: false, // el tick desplazaba los demas chips
@@ -1726,7 +1724,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
         ),
         if (_voice != null)
           _rslider(
-            'Intensidad',
+            appL10n.uiIntensity,
             '${(_voiceAmt * 100).round()}%',
             _voiceAmt,
             0,
@@ -1743,7 +1741,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     if (!_resultMode) _applyLive();
                   }
                 : null,
-            child: const Text('Restablecer efectos'),
+            child: Text(appL10n.uiResetEffects),
           ),
         ),
         // Dentro del panel: solo hacen falta cuando se ven los efectos.
@@ -1753,7 +1751,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Previsualizar al cambiar',
+              appL10n.uiPreviewOnChange,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             Transform.scale(
@@ -1789,7 +1787,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(playing ? Icons.stop : Icons.visibility),
-            label: Text(playing ? 'Parar' : 'Previsualizar'),
+            label: Text(playing ? appL10n.uiStop : appL10n.uiPreview),
           );
         },
       ),
@@ -1797,7 +1795,7 @@ class _RingtoneTrimPageState extends State<RingtoneTrimPage> {
       FilledButton.tonalIcon(
         onPressed: _canApply ? _apply : null,
         icon: const Icon(Icons.check),
-        label: const Text('Mantener'),
+        label: Text(appL10n.uiKeepSel),
       ),
     ],
   );

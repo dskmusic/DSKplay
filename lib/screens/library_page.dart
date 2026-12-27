@@ -281,7 +281,7 @@ class _LibraryPageState extends State<LibraryPage> {
               actions: [
                 IconButton(
                   icon: const Icon(FluentIcons.mic_24_regular),
-                  tooltip: 'Grabar audio',
+                  tooltip: appL10n.uiRecordAudio,
                   onPressed: () => recordAndEditAudio(context),
                 ),
                 IconButton(
@@ -553,25 +553,25 @@ class _LibraryPageState extends State<LibraryPage> {
       (
         FluentIcons.history_24_regular,
         context.l10n!.recentlyPlayed,
-        'Recientes',
+        appL10n.uiRecent,
         '/library/userSongs/recents',
       ),
       (
         FluentIcons.heart_24_regular,
         context.l10n!.likedSongs,
-        'Te gustan',
+        appL10n.uiYourLikes,
         '/library/userSongs/liked',
       ),
       (
         FluentIcons.cloud_off_24_regular,
         context.l10n!.offlineSongs,
-        'Sin conexión',
+        appL10n.uiOfflineShort,
         '/library/userSongs/offline',
       ),
       (
         FluentIcons.sound_source_24_regular,
         context.l10n!.radioStations,
-        'Radio',
+        appL10n.uiRadio,
         '/library/radioStations',
       ),
     ];

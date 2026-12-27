@@ -59,6 +59,9 @@ class SearchPage extends StatefulWidget {
   _SearchPageState createState() => _SearchPageState();
 }
 
+/// Busqueda pedida desde fuera (p. ej. la cancion que suena en la radio).
+final ValueNotifier<String?> pendingSearchQuery = ValueNotifier(null);
+
 // Global ValueNotifier for search history to make it reactive
 final ValueNotifier<List> searchHistoryNotifier = ValueNotifier<List>(
   Hive.box('user').get('searchHistory', defaultValue: []),
@@ -122,7 +125,23 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    pendingSearchQuery.addListener(_runPendingSearch);
+    // La pestana puede crearse justo por esa peticion.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runPendingSearch());
+  }
+
+  void _runPendingSearch() {
+    final query = pendingSearchQuery.value;
+    if (query == null || !mounted) return;
+    pendingSearchQuery.value = null;
+    unawaited(_submitSearch(query));
+  }
+
+  @override
   void dispose() {
+    pendingSearchQuery.removeListener(_runPendingSearch);
     _searchBar.dispose();
     _inputNode.dispose();
     _fetchingSongs.dispose();
@@ -167,6 +186,7 @@ class _SearchPageState extends State<SearchPage> {
     _playlistsSearchResult = [];
     // Radio stations are local, so they show up immediately.
     _radioStationsSearchResult = radioStationsDB
+        .map(withRadioOverride)
         .where(
           (station) =>
               station.name.toLowerCase().contains(needle) ||
@@ -664,7 +684,7 @@ class _SearchPageState extends State<SearchPage> {
                   genre: station.genre,
                 );
                 if (!success && context.mounted) {
-                  showToast(context, 'Failed to play radio station');
+                  showToast(context, appL10n.failedPlayingRadio);
                 }
               },
             ),

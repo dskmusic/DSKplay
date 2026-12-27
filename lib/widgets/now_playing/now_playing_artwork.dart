@@ -37,6 +37,7 @@ import 'package:dskplay/services/podcast_download_service.dart';
 import 'package:dskplay/services/podcast_manager.dart';
 import 'package:dskplay/services/settings_manager.dart';
 import 'package:dskplay/services/song_export_service.dart';
+import 'package:dskplay/utilities/artwork_provider.dart';
 import 'package:dskplay/utilities/async_loader.dart';
 import 'package:dskplay/utilities/flutter_toast.dart';
 import 'package:dskplay/utilities/mediaitem.dart';
@@ -121,11 +122,29 @@ class NowPlayingArtwork extends StatelessWidget {
                   bottom: 8,
                   child: _ViewPodcastButton(metadata: metadata),
                 )
-              else
+              else if (metadata.extras?['isLive'] != true)
                 Positioned(
                   right: 8,
                   bottom: 8,
                   child: _SaveMp3Button(metadata: metadata),
+                )
+              // Con la caratula de la cancion puesta, la emisora en pequeno.
+              else if (metadata.extras?['stationImage'] != null)
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image(
+                      image: ArtworkProvider.get(
+                        metadata.extras!['stationImage'] as String,
+                      ),
+                      width: imageSize * 0.22,
+                      height: imageSize * 0.22,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -292,7 +311,7 @@ class _SaveCoverButton extends StatelessWidget {
       await scanMediaFile(file.path);
 
       if (context.mounted) {
-        showToast(context, 'Portada guardada en ${file.path}');
+        showToast(context, appL10n.uiCoverSavedIn(file.path));
       }
     } catch (e, stackTrace) {
       logger.log('Error saving cover image', error: e, stackTrace: stackTrace);
@@ -309,12 +328,12 @@ class _SaveCoverButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: PopupMenuButton<bool>(
-        tooltip: 'Guardar portada',
+        tooltip: appL10n.uiSaveCover,
         onSelected: (chooseFolder) =>
             _save(context, chooseFolder: chooseFolder),
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: false, child: Text('Guardar en Descargas')),
-          PopupMenuItem(value: true, child: Text('Elegir carpeta...')),
+        itemBuilder: (context) => [
+          PopupMenuItem(value: false, child: Text(appL10n.uiSaveToDownloads)),
+          PopupMenuItem(value: true, child: Text(appL10n.uiChooseFolder)),
         ],
         child: const Padding(
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -430,7 +449,7 @@ class _SaveMp3Button extends StatelessWidget {
 
     final song = mediaItemToMap(metadata);
     final notifications = DownloadNotificationService();
-    final notificationTitle = 'Descargando: ${metadata.title}';
+    final notificationTitle = appL10n.uiDownloadingNamed(metadata.title);
 
     unawaited(notifications.showProgress(notificationTitle, progress: 0));
     var lastReportedPercent = -1;
@@ -553,15 +572,15 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
       final t = await translateLyricsResult(original);
       if (!mounted) return;
       if (t == null) {
-        showToast(context, 'Idioma no soportado para traducir');
+        showToast(context, appL10n.uiTranslateUnsupported);
       } else {
         setState(() => _translated = t);
       }
     } on LyricsAlreadySpanish {
-      if (mounted) showToast(context, 'La letra ya está en español');
+      if (mounted) showToast(context, appL10n.uiLyricsAlreadySpanish);
     } catch (_) {
       if (mounted) {
-        showToast(context, 'No se pudo traducir (¿sin conexión para el modelo?)');
+        showToast(context, appL10n.uiTranslateFailed);
       }
     } finally {
       if (mounted) setState(() => _translating = false);
@@ -572,7 +591,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
   // even a full rebuild of this widget) reuses whatever was already
   // fetched/picked this session instead of searching again from scratch.
   String get _cacheKey => lyricsCacheKeyFor(
-    widget.metadata.extras?['ytid'] as String?,
+    _songId,
     widget.metadata.artist,
     widget.metadata.title,
   );
@@ -583,9 +602,15 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
     _lyricsFuture = getSongLyrics(
       widget.metadata.artist,
       widget.metadata.title,
-      songId: widget.metadata.extras?['ytid'] as String?,
+      songId: _songId,
     );
   }
+
+  bool get _isLive => widget.metadata.extras?['isLive'] == true;
+
+  // En directo el ytid es el de la emisora: no identifica la cancion.
+  String? get _songId =>
+      _isLive ? null : widget.metadata.extras?['ytid'] as String?;
 
   @override
   void didUpdateWidget(covariant _LyricsBackContent oldWidget) {
@@ -595,7 +620,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
       _lyricsFuture = getSongLyrics(
         widget.metadata.artist,
         widget.metadata.title,
-        songId: widget.metadata.extras?['ytid'] as String?,
+        songId: _songId,
       );
       _karaokeEnabled = false;
       _translated = null;
@@ -640,7 +665,8 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
   ) {
     final shown = _translated ?? result;
     final plainText = shown?.plainText;
-    final hasSynced = result?.hasSyncedLyrics ?? false;
+    // Sin posicion de cancion en directo no hay karaoke.
+    final hasSynced = !_isLive && (result?.hasSyncedLyrics ?? false);
     final showKaraoke = _karaokeEnabled && hasSynced;
 
     return Stack(
@@ -699,7 +725,7 @@ class _LyricsBackContentState extends State<_LyricsBackContent> {
             top: 8,
             child: Center(
               child: Tooltip(
-                message: 'Traducir al español',
+                message: appL10n.uiTranslateToSpanish,
                 child: Material(
                   color: colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.85,

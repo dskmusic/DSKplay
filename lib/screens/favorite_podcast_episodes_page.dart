@@ -60,7 +60,7 @@ class FavoritePodcastEpisodesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Podcasts favoritos')),
+      appBar: AppBar(title: Text(appL10n.uiFavoritePodcasts)),
       body: ValueListenableBuilder<List>(
         valueListenable: userLikedSongsList,
         builder: (context, likedSongs, _) {
@@ -84,8 +84,8 @@ class FavoritePodcastEpisodesPage extends StatelessWidget {
                       ).colorScheme.onSurface.withAlpha(120),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'No tienes episodios de podcast marcados como favoritos',
+                    Text(
+                      appL10n.uiNoFavoriteEpisodes,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -216,8 +216,8 @@ class _FavoriteEpisodeTile extends StatelessWidget {
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         confirmationMessage:
-            '¿Quitar "${song['title']}" de podcasts favoritos?',
-        submitMessage: 'Quitar',
+            appL10n.uiRemoveFromFavoritePodcastsQ(song['title']),
+        submitMessage: appL10n.uiRemove,
         isDangerous: true,
         onCancel: () => Navigator.of(dialogContext).pop(false),
         onSubmit: () => Navigator.of(dialogContext).pop(true),
@@ -231,7 +231,7 @@ class _FavoriteEpisodeTile extends StatelessWidget {
     if (context.mounted) {
       showToast(
         context,
-        'Quitado de podcasts favoritos',
+        appL10n.uiRemovedFromFavoritePodcasts,
         duration: const Duration(seconds: 1),
       );
     }
@@ -253,6 +253,7 @@ class _FavoriteEpisodeTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           child: Row(
             children: [
+              reorderHandle,
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image(
@@ -306,7 +307,6 @@ class _FavoriteEpisodeTile extends StatelessWidget {
                   ],
                 ),
               ),
-              reorderHandle,
               OverflowMenuButton<String>(
                 onSelected: (value) async {
                   switch (value) {
@@ -353,19 +353,19 @@ class _FavoriteEpisodeTile extends StatelessWidget {
                     buildPopupMenuItem<String>(
                       value: 'go_to_podcast',
                       icon: FluentIcons.mic_24_regular,
-                      label: 'Ir al podcast',
+                      label: appL10n.uiGoToPodcast,
                       colorScheme: colorScheme,
                     ),
                   buildPopupMenuItem<String>(
                     value: 'notes',
                     icon: FluentIcons.note_24_regular,
-                    label: 'Ver/editar notas',
+                    label: appL10n.uiEditNotes,
                     colorScheme: colorScheme,
                   ),
                   buildPopupMenuItem<String>(
                     value: 'remove',
                     icon: FluentIcons.heart_off_24_regular,
-                    label: 'Quitar de favoritos',
+                    label: appL10n.uiRemoveFromFavorites,
                     colorScheme: colorScheme,
                   ),
                 ],

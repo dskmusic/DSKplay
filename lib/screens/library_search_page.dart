@@ -129,7 +129,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage> {
         : <RadioStation>[
             ...userCustomRadioStations.value,
             ...radioStationsDB.where((s) => !hiddenIds.contains(s.id)),
-          ].where((s) => _matches(s.name) || _matches(s.genre ?? '')).toList();
+          ].map(withRadioOverride).where((s) => _matches(s.name) || _matches(s.genre ?? '')).toList();
 
     final podcasts = query.isEmpty
         ? const <Podcast>[]
@@ -257,7 +257,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage> {
                             genre: s.genre,
                           );
                           if (!success && context.mounted) {
-                            showToast(context, 'Failed to play radio station');
+                            showToast(context, appL10n.failedPlayingRadio);
                           }
                         },
                       ),

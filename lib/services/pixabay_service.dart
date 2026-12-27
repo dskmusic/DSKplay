@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -66,15 +67,20 @@ String pixabayLangFor(String languageCode) =>
     _pixabayLanguages.contains(languageCode) ? languageCode : 'en';
 
 enum PixabayMediaType {
-  photo('photo', 'Fotos'),
-  illustration('illustration', 'Ilustraciones'),
-  vector('vector', 'Vectores'),
-  all('all', 'Todo');
+  photo('photo'),
+  illustration('illustration'),
+  vector('vector'),
+  all('all');
 
-  const PixabayMediaType(this.apiValue, this.label);
+  const PixabayMediaType(this.apiValue);
 
   final String apiValue;
-  final String label;
+  String get label => switch (this) {
+    photo => appL10n.uiPhotos,
+    illustration => appL10n.uiIllustrations,
+    vector => appL10n.uiVectors,
+    all => appL10n.uiAll,
+  };
 }
 
 class PixabayImage {

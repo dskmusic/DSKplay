@@ -32,6 +32,9 @@ import 'package:dskplay/widgets/confirmation_dialog.dart';
 import 'package:dskplay/widgets/now_playing/ab_loop.dart';
 import 'package:dskplay/widgets/queue_list_view.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:dskplay/services/radio_song_info.dart';
+import 'package:dskplay/services/router_service.dart';
+import 'package:dskplay/widgets/radio_history_sheet.dart';
 import 'package:flutter/material.dart';
 
 class BottomActionsRow extends StatefulWidget {
@@ -66,13 +69,8 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
   @override
   void initState() {
     super.initState();
-    if (isRadioStation) {
-      _songLikeStatus = ValueNotifier<bool>(isRadioStationLiked(audioId ?? ''));
-      userLikedRadioStations.addListener(_syncRadioLikeStatus);
-    } else {
-      _songLikeStatus = ValueNotifier<bool>(isSongAlreadyLiked(audioId));
-      userLikedSongsList.addListener(_syncLikeStatus);
-    }
+    _songLikeStatus = ValueNotifier<bool>(isSongAlreadyLiked(audioId));
+    userLikedSongsList.addListener(_syncLikeStatus);
   }
 
   void _syncLikeStatus() {
@@ -82,32 +80,17 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
     }
   }
 
-  void _syncRadioLikeStatus() {
-    final newStatus = isRadioStationLiked(audioId ?? '');
-    if (_songLikeStatus.value != newStatus) {
-      _songLikeStatus.value = newStatus;
-    }
-  }
-
   @override
   void didUpdateWidget(BottomActionsRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.metadata.id != widget.metadata.id) {
-      if (isRadioStation) {
-        _songLikeStatus.value = isRadioStationLiked(audioId ?? '');
-      } else {
-        _songLikeStatus.value = isSongAlreadyLiked(audioId);
-      }
+      _songLikeStatus.value = isSongAlreadyLiked(audioId);
     }
   }
 
   @override
   void dispose() {
-    if (isRadioStation) {
-      userLikedRadioStations.removeListener(_syncRadioLikeStatus);
-    } else {
-      userLikedSongsList.removeListener(_syncLikeStatus);
-    }
+    userLikedSongsList.removeListener(_syncLikeStatus);
     _songLikeStatus.dispose();
     super.dispose();
   }
@@ -165,7 +148,34 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
               tooltip: l10n.queue,
             ),
           if (!offlineMode.value) ...[
-            if (!isRadioStation)
+            // Primero: buscar en la app la cancion que anuncia la emisora.
+            if (isRadioStation &&
+                widget.metadata.extras?['songDetected'] == true)
+              _buildSimpleActionButton(
+                context: context,
+                icon: FluentIcons.search_24_regular,
+                colorScheme: colorScheme,
+                size: responsiveIconSize,
+                onPressed: () => searchInApp(
+                  context,
+                  '${widget.metadata.extras?['songArtist'] ?? ''} '
+                  '${widget.metadata.title}',
+                ),
+                tooltip: l10n.search,
+              ),
+            if (isRadioStation &&
+                (radioSongHistory(audioId ?? '').isNotEmpty ||
+                    radioSongFavorites(audioId ?? '').isNotEmpty))
+              _buildSimpleActionButton(
+                context: context,
+                icon: FluentIcons.history_24_regular,
+                colorScheme: colorScheme,
+                size: responsiveIconSize,
+                onPressed: () => showRadioHistory(context, audioId ?? ''),
+                tooltip: appL10n.uiStationHistory,
+              ),
+            if (!isRadioStation ||
+                widget.metadata.extras?['songDetected'] == true)
               _buildSimpleActionButton(
                 context: context,
                 icon: FluentIcons.text_quote_24_regular,
@@ -174,7 +184,17 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
                 onPressed: widget.lyricsController.flipcard,
                 tooltip: l10n.lyrics,
               ),
-            _buildActionButton(
+            // En la radio el corazon guarda la cancion anunciada; sin datos
+            // de cancion no se muestra.
+            if (isRadioStation &&
+                widget.metadata.extras?['songDetected'] == true)
+              _buildRadioFavoriteButton(
+                context,
+                colorScheme,
+                responsiveIconSize,
+              ),
+            if (!isRadioStation)
+              _buildActionButton(
               context: context,
               icon: FluentIcons.heart_24_regular,
               activeIcon: FluentIcons.heart_24_filled,
@@ -189,10 +209,7 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
                 final originalValue = _songLikeStatus.value;
 
                 // Este corazón es de los botones más fáciles de rozar sin
-                // querer, así que cualquier quitado -- canción, episodio o
-                // emisora -- pasa por la confirmación. Antes sólo preguntaba
-                // en los episodios de podcast, y con el texto a pelo en
-                // castellano.
+                // querer, así que cualquier quitado pasa por la confirmación.
                 if (originalValue) {
                   final confirmed = await showDialog<bool>(
                     context: context,
@@ -211,19 +228,11 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
                 _songLikeStatus.value = !originalValue;
 
                 try {
-                  if (isRadioStation) {
-                    if (originalValue) {
-                      await removeRadioStationFromLiked(id);
-                    } else {
-                      await addRadioStationToLiked(id);
-                    }
-                  } else {
-                    await updateSongLikeStatus(
-                      audioId,
-                      !originalValue,
-                      songData: mediaItemToMap(widget.metadata),
-                    );
-                  }
+                  await updateSongLikeStatus(
+                    audioId,
+                    !originalValue,
+                    songData: mediaItemToMap(widget.metadata),
+                  );
                 } catch (e) {
                   _songLikeStatus.value = originalValue; // revert on failure
                   logger.log('Error toggling like status', error: e);
@@ -232,6 +241,19 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
               tooltip: l10n.likedSongs,
             ),
           ],
+          // Ultimo a la derecha: volver al listado de emisoras.
+          if (isRadioStation)
+            _buildSimpleActionButton(
+              context: context,
+              icon: FluentIcons.sound_source_24_regular,
+              colorScheme: colorScheme,
+              size: responsiveIconSize,
+              onPressed: () {
+                Navigator.of(context).pop();
+                NavigationManager.router.go('/library/radioStations');
+              },
+              tooltip: l10n.radioStations,
+            ),
         ];
 
         return Container(
@@ -244,6 +266,40 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: actions,
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRadioFavoriteButton(
+    BuildContext context,
+    ColorScheme colorScheme,
+    double size,
+  ) {
+    final id = audioId ?? '';
+    final artist = widget.metadata.extras?['songArtist'] as String?;
+    final title = widget.metadata.title;
+    return ValueListenableBuilder<int>(
+      valueListenable: radioFavoritesRevision,
+      builder: (context, _, __) {
+        final favorite = isRadioSongFavorite(id, artist, title);
+        return IconButton(
+          icon: Icon(
+            favorite
+                ? FluentIcons.heart_24_filled
+                : FluentIcons.heart_24_regular,
+            color: favorite
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
+          ),
+          iconSize: size,
+          tooltip: favorite
+              ? appL10n.uiRemoveFromFavorites
+              : appL10n.uiAddToFavorites,
+          onPressed: () async {
+            if (favorite && !await confirmRemoveFavorite(context)) return;
+            setRadioSongFavorite(id, artist, title, favorite: !favorite);
+          },
         );
       },
     );
@@ -454,7 +510,7 @@ void _showPlaybackSpeedDialog(BuildContext context, double currentSpeed) {
               onSubmitted: (_) => applyCustomSpeed(),
               decoration: InputDecoration(
                 labelText:
-                    'Velocidad personalizada (${_minCustomSpeed}x - ${_maxCustomSpeed.toStringAsFixed(0)}x)',
+                    appL10n.uiCustomSpeed(_minCustomSpeed, _maxCustomSpeed.toStringAsFixed(0)),
                 border: const OutlineInputBorder(),
                 suffixText: 'x',
               ),

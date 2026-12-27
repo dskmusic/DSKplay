@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/main.dart';
 import 'package:dskplay/services/pixabay_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -92,7 +93,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'No se ha podido buscar. Revisa la conexión.';
+        _error = appL10n.uiImageSearchFailed;
       });
     }
   }
@@ -140,7 +141,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
     if (dataUri == null) {
       setState(() {
         _settingImage = false;
-        _error = 'No se ha podido descargar la imagen.';
+        _error = appL10n.uiImageDownloadFailed;
         _preview = null;
       });
       return;
@@ -160,7 +161,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
               : () => setState(() => _preview = null),
         ),
         title: Text(
-          preview == null ? 'Buscar imagen en Pixabay' : 'Vista previa',
+          preview == null ? appL10n.uiSearchPixabay : appL10n.uiImagePreview,
         ),
       ),
       body: preview == null ? _buildSearch(context) : _buildPreview(preview),
@@ -229,8 +230,8 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
           padding: const EdgeInsets.all(24),
           child: Text(
             _searched
-                ? 'Sin resultados'
-                : 'Escribe qué buscas y pulsa la lupa.',
+                ? appL10n.uiNoResults
+                : appL10n.uiTypeAndSearch,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -255,7 +256,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
                 ? const CircularProgressIndicator()
                 : IconButton.filledTonal(
                     icon: const Icon(FluentIcons.arrow_download_24_regular),
-                    tooltip: 'Más resultados',
+                    tooltip: appL10n.uiMoreResults,
                     onPressed: _loadMore,
                   ),
           );
@@ -317,7 +318,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
                   onPressed: _settingImage
                       ? null
                       : () => setState(() => _preview = null),
-                  child: const Text('Volver a resultados'),
+                  child: Text(appL10n.uiBackToResults),
                 ),
               ),
               const SizedBox(width: 12),
@@ -330,7 +331,7 @@ class _PixabaySearchViewState extends State<_PixabaySearchView> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2.5),
                         )
-                      : const Text('Usar esta imagen'),
+                      : Text(appL10n.uiUseImage),
                 ),
               ),
             ],

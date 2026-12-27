@@ -87,7 +87,7 @@ class _AllPodcastEpisodesPageState extends State<AllPodcastEpisodesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Novedades'),
+        title: Text(appL10n.uiNews),
         actions: [
           IconButton(
             tooltip: context.l10n!.refresh,

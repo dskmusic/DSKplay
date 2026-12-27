@@ -360,8 +360,21 @@ class PodcastManager {
   Future<void> _persistPinned() =>
       addOrUpdateData<List>('user', 'pinnedPodcastIds', pinnedPodcastIds.value);
 
-  bool isListened(String episodeKey) =>
-      listenedEpisodeKeys.value.contains(episodeKey);
+  // Con miles de escuchados, buscar en la lista por cada episodio de cada
+  // tarjeta congelaba la interfaz al marcar uno.
+  List<String>? _listenedSource;
+  Set<String> _listenedSet = const {};
+
+  Set<String> get _listened {
+    final list = listenedEpisodeKeys.value;
+    if (!identical(list, _listenedSource)) {
+      _listenedSource = list;
+      _listenedSet = list.toSet();
+    }
+    return _listenedSet;
+  }
+
+  bool isListened(String episodeKey) => _listened.contains(episodeKey);
 
   // Posicion de cada episodio a medias, aparte de "lo ultimo que sonaba": asi
   // sobrevive a abrir una cancion u otro episodio entre medias.
@@ -576,7 +589,7 @@ class PodcastManager {
   bool hasNewEpisode(String podcastId) {
     final keys = episodeKeysByPodcast.value[podcastId];
     if (keys == null) return false;
-    return keys.any((key) => !listenedEpisodeKeys.value.contains(key));
+    return !_listened.containsAll(keys);
   }
 
   Future<void> setEpisodeSortAscending(bool ascending) async {

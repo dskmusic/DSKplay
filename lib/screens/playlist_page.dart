@@ -798,8 +798,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
     final title = _playlist['title']?.toString() ?? '';
     final notifications = DownloadNotificationService();
     final notificationTitle = title.isEmpty
-        ? 'Descargando lista'
-        : 'Descargando: $title';
+        ? appL10n.uiDownloadingList
+        : appL10n.uiDownloadingNamed(title);
 
     unawaited(notifications.showProgress(notificationTitle, progress: 0));
     final result = await exportPlaylistToDevice(

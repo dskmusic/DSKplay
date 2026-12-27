@@ -22,6 +22,7 @@
 import 'dart:async';
 
 import 'package:dskplay/main.dart' show logger;
+import 'package:dskplay/services/common_services.dart' show originalRadioStation;
 import 'package:dskplay/services/data_manager.dart';
 import 'package:dskplay/services/podcast_manager.dart';
 import 'package:dskplay/services/settings_manager.dart';
@@ -79,13 +80,20 @@ class ListeningStatsService {
     return annualTotalSecondsFromStats(_filteredStats(now), now);
   }
 
-  List<String> get availableMonthKeys {
+  List<String> get availableMonthKeys => monthKeys();
+
+  /// [musicOnly] deja fuera los podcasts aunque Time Machine los incluya (la
+  /// portada solo cuenta musica).
+  List<String> monthKeys({bool musicOnly = false}) {
     final now = DateTime.now();
-    return visibleListeningStatsMonthKeys(_filteredStats(now), now);
+    return visibleListeningStatsMonthKeys(
+      _filteredStats(now, musicOnly),
+      now,
+    );
   }
 
-  Map<String, dynamic>? monthStats(String monthKey) {
-    final stats = _filteredStats();
+  Map<String, dynamic>? monthStats(String monthKey, {bool musicOnly = false}) {
+    final stats = _filteredStats(null, musicOnly);
     Map<String, dynamic>? month;
     if (monthKey == stats['currentMonthKey']?.toString()) {
       month = _asMap(stats['currentMonth']);
@@ -100,8 +108,9 @@ class ListeningStatsService {
   List<Map<String, dynamic>> monthTopSongs(
     String monthKey, {
     int limit = wrappedMonthlyHistorySongsLimit,
+    bool musicOnly = false,
   }) {
-    final month = monthStats(monthKey);
+    final month = monthStats(monthKey, musicOnly: musicOnly);
     return sortedListeningSongs(_asMap(month?['songs']), limit: limit);
   }
 
@@ -213,7 +222,12 @@ class ListeningStatsService {
   }
 
   void resumeListeningSession({Map? currentSong}) {
-    final song = currentSong;
+    // Radio y podcasts no pasan por la cola: `currentSong` seria la ultima
+    // cancion que hubo en ella y se le apuntaria este tiempo.
+    final outOfQueue =
+        _sessionSong?['isLive'] == true ||
+        _sessionSong?['isPodcastEpisode'] == true;
+    final song = outOfQueue ? _sessionSong : currentSong;
     if (song == null) return;
     if (!wrappedEnabled.value && song['isPodcastEpisode'] != true) return;
 
@@ -245,6 +259,8 @@ class ListeningStatsService {
     final lastTick = _sessionLastTick;
     _sessionLastTick = now;
     if (lastTick == null) return;
+    // La radio no cuenta como tiempo escuchado.
+    if (song['isLive'] == true) return;
 
     final shouldCount = wasPlaying ?? _sessionLastAudioPlayerPlaying;
     if (!shouldCount) return;
@@ -474,27 +490,36 @@ class ListeningStatsService {
     return _stats!;
   }
 
-  /// Same as [_readStats], but with podcast episodes stripped out of every
-  /// month (songs list and their share of totalSeconds) when the user has
-  /// disabled podcasts in Time Machine. Every read used for display goes
+  /// Same as [_readStats], but with radio stations (and, when the user has
+  /// disabled podcasts in Time Machine or [musicOnly] is set, podcast episodes)
+  /// stripped out of every month (songs list and share of totalSeconds). Every read used for display goes
   /// through here so the toggle applies consistently everywhere Time Machine
   /// data is shown, without duplicating the filter at each call site.
-  Map<String, dynamic> _filteredStats([DateTime? now]) {
+  Map<String, dynamic> _filteredStats([
+    DateTime? now,
+    bool musicOnly = false,
+  ]) {
     final stats = _readStats(now);
-    if (includePodcasts.value) return stats;
+    final podcasts = musicOnly || !includePodcasts.value;
 
     final filtered = Map<String, dynamic>.from(stats);
-    filtered['currentMonth'] = _stripPodcastsFromMonth(stats['currentMonth']);
+    filtered['currentMonth'] = _stripMonth(stats['currentMonth'], podcasts);
     final history = _asMap(stats['history']) ?? <String, dynamic>{};
     filtered['history'] = Map<String, dynamic>.fromEntries(
       history.entries.map(
-        (entry) => MapEntry(entry.key, _stripPodcastsFromMonth(entry.value)),
+        (entry) => MapEntry(entry.key, _stripMonth(entry.value, podcasts)),
       ),
     );
     return filtered;
   }
 
-  Map<String, dynamic> _stripPodcastsFromMonth(dynamic month) {
+  // Las radios ya no se graban, pero quedan las apuntadas antes.
+  bool _isRadio(String id) =>
+      id.startsWith('custom_') ||
+      (id.startsWith('rb_') && id.length > 11) ||
+      originalRadioStation(id) != null;
+
+  Map<String, dynamic> _stripMonth(dynamic month, bool podcasts) {
     final monthMap = _asMap(month);
     if (monthMap == null) return <String, dynamic>{};
 
@@ -502,9 +527,15 @@ class ListeningStatsService {
     final allSongs = _asMap(monthMap['songs']) ?? <String, dynamic>{};
 
     var podcastSecondsFromSongs = 0;
+    var radioSeconds = 0;
     final songs = Map<String, dynamic>.from(allSongs)
-      ..removeWhere((_, value) {
-        final isPodcast = _asMap(value)?['isPodcastEpisode'] == true;
+      ..removeWhere((id, value) {
+        if (_isRadio(id)) {
+          radioSeconds += _readInt(_asMap(value)?['seconds']);
+          return true;
+        }
+        final isPodcast =
+            podcasts && _asMap(value)?['isPodcastEpisode'] == true;
         if (isPodcast) {
           podcastSecondsFromSongs += _readInt(_asMap(value)?['seconds']);
         }
@@ -514,10 +545,12 @@ class ListeningStatsService {
     // The podcastSeconds ledger is only accurate for time recorded after this
     // feature shipped; older data only has it derivable from the songs map,
     // so use whichever is larger.
-    final podcastSeconds = _readInt(monthMap['podcastSeconds']);
-    final subtractSeconds = podcastSeconds > podcastSecondsFromSongs
-        ? podcastSeconds
-        : podcastSecondsFromSongs;
+    final podcastSeconds = podcasts ? _readInt(monthMap['podcastSeconds']) : 0;
+    final subtractSeconds =
+        radioSeconds +
+        (podcastSeconds > podcastSecondsFromSongs
+            ? podcastSeconds
+            : podcastSecondsFromSongs);
 
     return {
       ...monthMap,

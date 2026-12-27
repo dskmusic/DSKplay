@@ -471,5 +471,586 @@
   "castTo": "Cast to",
   "searchingDevices": "Searching for devices…",
   "noCastDevicesFound": "No devices found",
-  "stopCasting": "Stop casting"
+  "stopCasting": "Stop casting",
+  "uiNews": "What's new",
+  "uiMicPermissionMissing": "Microphone permission is missing",
+  "uiRecordStartFailed": "Could not start recording",
+  "uiDiscardAndRerecord": "This recording will be lost. Record again?",
+  "uiRetake": "Record again",
+  "uiLeaveLosesRecording": "If you leave now, the recording will be lost.",
+  "uiExit": "Leave",
+  "uiRecordAudio": "Record audio",
+  "uiCountdown": "Countdown (3 s)",
+  "uiBeeps": "Beeps",
+  "uiGetReady": "Get ready…",
+  "uiStop": "Stop",
+  "uiListen": "Listen",
+  "uiAccept": "OK",
+  "uiLocalFiles": "Local files",
+  "uiFavoritePodcasts": "Favorite podcasts",
+  "uiNoFavoriteEpisodes": "You have no favorite podcast episodes",
+  "uiRemoveFromFavoritePodcastsQ": "Remove \"{p0}\" from favorite podcasts?",
+  "@uiRemoveFromFavoritePodcastsQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRemove": "Remove",
+  "uiRemovedFromFavoritePodcasts": "Removed from favorite podcasts",
+  "uiGoToPodcast": "Go to podcast",
+  "uiEditNotes": "View/edit notes",
+  "uiRemoveFromFavorites": "Remove from favorites",
+  "uiTranslateUnsupported": "Language not supported for translation",
+  "uiLyricsAlreadySpanish": "The lyrics are already in Spanish",
+  "uiTranslateFailed": "Could not translate (no connection for the model?)",
+  "uiLyricsCopied": "Lyrics copied",
+  "uiRecent": "Recent",
+  "uiYourLikes": "Liked",
+  "uiOfflineShort": "Offline",
+  "uiRadio": "Radio",
+  "uiDeleteSelectedQ": "Delete {p0} selected item(s)? This cannot be undone.",
+  "@uiDeleteSelectedQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiFavorites": "Favorites",
+  "uiLocal": "Local",
+  "uiSearchFoldersSongs": "Search folders or songs...",
+  "uiNoFavoriteFolders": "You have no favorite folders yet. Long-press a folder, or use its three-dot menu, to add it here.",
+  "uiSearching": "Searching...",
+  "uiTypeToSearchLocal": "Type to search your local files",
+  "uiDeleteFolderQ": "Delete the folder \"{p0}\" and all its contents? This cannot be undone.",
+  "@uiDeleteFolderQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAddToFavorites": "Add to favorites",
+  "uiAddToHomeScreen": "Add to home screen",
+  "uiEditTags": "Edit tags",
+  "uiEditAudio": "Edit audio",
+  "uiSetAsRingtone": "Set as ringtone",
+  "uiNext": "Next",
+  "uiList": "Playlist",
+  "uiTags": "Tags",
+  "uiDeleteItemQ": "Delete \"{p0}\"? This cannot be undone.",
+  "@uiDeleteItemQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiStopAndCloseQ": "Stop and close?",
+  "uiStopAndCloseBody": "Playback will stop and the player will close.",
+  "uiStopAndClose": "Stop and close",
+  "uiDownloadingList": "Downloading playlist",
+  "uiDownloadingNamed": "Downloading: {p0}",
+  "@uiDownloadingNamed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiEpisodeAlreadyPlaying": "An episode is already playing",
+  "uiWhatWithEpisode": "What do you want to do with this episode?",
+  "uiPlayNow": "Play now",
+  "uiMarkAllListenedQ": "Mark all episodes as listened?",
+  "uiShowAll": "Show all",
+  "uiShowListenedOnly": "Show listened only",
+  "uiShowPendingOnly": "Show unplayed only",
+  "uiStatistics": "Statistics",
+  "uiByPodcast": "By podcast",
+  "uiHistory": "History",
+  "uiNoPlayStats": "No playback statistics yet",
+  "uiPlayedBetween": "Played between {p0} and {p1}",
+  "@uiPlayedBetween": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDays": "Days",
+  "uiWeeks": "Weeks",
+  "uiMonths": "Months",
+  "uiYears": "Years",
+  "uiTimePlayedBy": "Time played by {p0}",
+  "@uiTimePlayedBy": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiNoEpisodesInPeriod": "No episodes recorded for this period",
+  "uiPlayed": "Played",
+  "uiAddPodcastByUrl": "Add podcast by URL",
+  "uiInvalidUrl": "Invalid URL",
+  "uiSubscribedTo": "Subscribed to \"{p0}\"",
+  "@uiSubscribedTo": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiNewFromAllPodcasts": "What's new in all podcasts",
+  "uiListView": "List view",
+  "uiGridView": "Grid view",
+  "uiPreviewFailed": "Could not generate the preview",
+  "uiSelectionRemovesAll": "That selection would remove all the audio",
+  "uiApplyFailed": "Could not apply",
+  "uiRecordLosesEdits": "If you record, unsaved changes in the editor will be lost. Continue?",
+  "uiRecord": "Record",
+  "uiRecording": "Recording",
+  "uiPrepareAudioFailed": "Could not prepare the audio",
+  "uiSaveAs": "Save as",
+  "uiRecordings": "Recordings",
+  "uiChoose": "Choose…",
+  "uiSave": "Save",
+  "uiReadAudioFailed": "Could not read the audio",
+  "uiRedo": "Redo",
+  "uiViewRange": "View {p0} – {p1}",
+  "@uiViewRange": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPinchToZoom": "Pinch to zoom",
+  "uiAll": "All",
+  "uiSelection": "Selection",
+  "uiLoop": "Loop",
+  "uiStart": "Start",
+  "uiEnd": "End",
+  "uiSelectionResult": "Selection {p0}  ·  Result {p1}",
+  "@uiSelectionResult": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreListen": "Play selection",
+  "uiKeep": "Keep",
+  "uiKeepSel": "Keep",
+  "uiSet": "Set",
+  "uiSaveAsDots": "Save as…",
+  "uiLeaveLosesEdits": "If you leave now, unsaved changes will be lost.",
+  "uiKeepEditing": "Keep editing",
+  "uiEffects": "Effects",
+  "uiActive": "Active",
+  "uiEffectsHelp": "Live: heard while playing. Rendered: tap \"Preview\" (below) to hear them; it takes a moment.",
+  "uiLive": "Live",
+  "uiSpeed": "Speed",
+  "uiPitch": "Pitch",
+  "uiBass": "Bass",
+  "uiTreble": "Treble",
+  "uiVolume": "Volume",
+  "uiFadeIn": "Fade in",
+  "uiFadeOut": "Fade out",
+  "uiRendered": "Rendered",
+  "uiReverse": "Reverse",
+  "uiEcho": "Echo",
+  "uiDelay": "Delay",
+  "uiIntensity": "Intensity",
+  "uiAmount": "Amount",
+  "uiLofi": "Lo-fi (low bit depth)",
+  "uiRetroConsole": "Old console sound",
+  "uiRemoveVocals": "Remove vocals",
+  "uiRemoveVocalsHelp": "Removes what is centered in stereo; not perfect",
+  "uiNormalizeVolume": "Normalize volume",
+  "uiRadioPhone": "Radio / telephone",
+  "uiCutsBassTreble": "Cuts bass and treble",
+  "uiNoiseReduction": "Reduce noise",
+  "uiUsefulForRecordings": "Useful for recordings",
+  "uiReduction": "Reduction",
+  "uiCompressor": "Compressor",
+  "uiCompressorHelp": "Evens out volume: boosts quiet parts, tames loud ones",
+  "uiStrength": "Strength",
+  "uiDistortion": "Distortion",
+  "uiGain": "Gain",
+  "uiWideStereo": "Wide stereo",
+  "uiStereoOnly": "Only if the audio is stereo",
+  "uiWidth": "Width",
+  "uiNoModulation": "No modulation",
+  "uiTremolo": "Tremolo",
+  "uiVoice": "Voice",
+  "uiVoiceNormal": "Normal",
+  "uiVoiceChipmunk": "Chipmunk",
+  "uiVoiceDeep": "Deep",
+  "uiVoiceRobot": "Robot",
+  "uiVoiceAlien": "Alien",
+  "uiVoiceChild": "Child",
+  "uiVoiceMonster": "Monster",
+  "uiVoiceDemon": "Demon",
+  "uiVoiceMegaphone": "Megaphone",
+  "uiVoiceUnderwater": "Underwater",
+  "uiVoiceGhost": "Ghost",
+  "uiResetEffects": "Reset effects",
+  "uiPreviewOnChange": "Preview on change",
+  "uiPreview": "Preview",
+  "uiVolumeNormalization": "Volume normalization",
+  "uiEvenVolume": "Evens out the volume between songs",
+  "uiBluetoothControl": "Bluetooth control",
+  "uiBluetoothControlHelp": "Lets headset buttons (play, pause, next, previous) control the app. Volume always keeps working",
+  "uiLyricsTranslation": "Lyrics translation",
+  "uiTranslationAutoHelp": "Automatic uses Google and, if it fails or there is no network, ML Kit (offline)",
+  "uiAutomatic": "Automatic",
+  "uiCompactMode": "Compact mode",
+  "uiCompactModeHelp": "Less space per item, more content at once",
+  "uiArtistSource": "Artist data source",
+  "uiDeezerHelp": "Deezer (YouTube Music as backup). Slower: each song has to be looked up on YouTube",
+  "uiNoSourceHelp": "None: no artist page and none of their songs. For comparison only",
+  "uiYtMusicHelp": "YouTube Music (Deezer as backup if it fails)",
+  "uiResultsPerSection": "Search results per section",
+  "uiResultsPerSectionValue": "{p0} (songs, albums, playlists and radios)",
+  "@uiResultsPerSectionValue": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiArtistsInSearch": "Artists in search",
+  "uiExtraArtistData": "Extra artist data",
+  "uiExtraArtistDataHelp": "Monthly listeners, top songs with play counts and related artists. Turn it off if YouTube changes something and they look wrong: albums and songs are not affected",
+  "uiSongShortcuts": "Song shortcuts",
+  "uiOnlyChosenSong": "Only the chosen song",
+  "uiAskWhenAdding": "Ask when adding",
+  "uiKeepListFromSong": "Keep the playlist, starting at that song",
+  "uiIdleAutoClose": "Auto close when idle",
+  "uiNeverCloses": "Never closes by itself",
+  "uiClosesAfter": "Closes after {p0} min idle",
+  "@uiClosesAfter": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiNativeAutoClose": "Native auto-close backup",
+  "uiNativeAutoCloseHelp": "Service that keeps the process alive (with its own notification) to guarantee auto close. Turn it off only to check whether the timer works on its own",
+  "uiStartScreen": "Start screen",
+  "uiExportData": "Export data (playlists, podcasts, etc.)",
+  "uiImportData": "Import data (playlists, podcasts, etc.)",
+  "uiImportDataBody": "This will add the playlists and podcast data from the selected file to what you already have. Nothing existing will be overwritten or deleted.",
+  "uiImportSpotify": "Import Spotify playlists",
+  "uiImportSpotifyHelp": "Turns a CSV from Chosic, Exportify or TuneMyMusic into your own playlists by finding each song on YouTube",
+  "uiImportOtherApp": "Import from another app",
+  "uiImportAntennaPod": "Migrates subscriptions and statistics from an AntennaPod backup (.db)",
+  "uiFileReadFailed": "Could not read the selected file",
+  "uiNoPodcastsInFile": "No podcasts were found in the selected file",
+  "uiAntennaPodSummary": "Found {p0} podcasts, {p1} listened episodes and {p2} hours of playback. This will be added to your current data without overwriting or deleting anything.",
+  "@uiAntennaPodSummary": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiNone": "None",
+  "uiNever": "Never",
+  "uiChosicHelp": "One playlist at a time. Paste the playlist link and download the CSV.",
+  "uiExportifyHelp": "One playlist at a time. Sign in with your Spotify account and export the playlist you want.",
+  "uiTuneMyMusicHelp": "Single playlists or your whole library: in that case the CSV brings several playlists plus your songs, albums and favorite artists, and everything is imported.",
+  "uiWhichExportService": "Which service are you exporting from?",
+  "uiNoSongsInCsv": "No songs were found in the CSV",
+  "uiNameTheList": "Give the playlist a name",
+  "uiLikedSongsCount": "{p0} liked songs",
+  "@uiLikedSongsCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAlbumsCount": "{p0} albums",
+  "@uiAlbumsCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCsvSummary": "The CSV contains {p0}: {p1} items in total. Playlists will be created and the rest marked as favorites.",
+  "@uiCsvSummary": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiImportedList": "Imported playlist",
+  "uiImportingItems": "Importing {p0} items. You can leave the app: it continues in the notification.",
+  "@uiImportingItems": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSpotifyIntro": "Export your Spotify playlists as CSV with Chosic, Exportify or TuneMyMusic, pick the file or paste its contents below and DSK Play will find each song on YouTube. If the CSV is your whole library, your liked songs, albums and artists are marked too. The import keeps running even if you leave this screen or close the app.",
+  "uiOpenExporter": "Open an exporter (choose which)",
+  "uiChooseCsv": "Choose CSV file",
+  "uiListName": "Playlist name",
+  "uiSeveralListsHint": "If the CSV has several playlists, their own names are used",
+  "uiPasteCsv": "Paste CSV",
+  "uiImportedCount": "{p0} of {p1} items imported into \"{p2}\"",
+  "@uiImportedCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiImport": "Import",
+  "uiSearchingProgress": "Finding {p0} of {p1} items ({p2} added)...",
+  "@uiSearchingProgress": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDeleteDownloadsQ": "Delete the download of {p0} songs?",
+  "@uiDeleteDownloadsQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRemoveFromHistoryQ": "Remove {p0} songs from history?",
+  "@uiRemoveFromHistoryQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRemoveFromListQ": "Remove {p0} songs from \"{p1}\"?",
+  "@uiRemoveFromListQ": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSongUrlFailed": "Failed to get song URL",
+  "uiRadioStationLabel": "Radio Station",
+  "uiLiveStream": "Live Stream",
+  "uiEpisodeLoadFailed": "Failed to load podcast episode",
+  "uiCastPrepareFailed": "Could not prepare the song for the TV",
+  "uiCastConnectFailed": "Could not connect to the device",
+  "uiCompleted": "Completed",
+  "uiFailed": "Failed",
+  "uiWhatToPlay": "What to play?",
+  "uiOnlyThisSong": "Only this song",
+  "uiWholeListFromHere": "Whole playlist, from this one",
+  "uiAllSongs": "All songs",
+  "uiConfirmShortcut": "Confirm on the home screen to add the shortcut",
+  "uiNoShortcutSupport": "Your launcher does not allow creating shortcuts",
+  "uiShortcutFailed": "Could not create the shortcut",
+  "uiChangeImage": "Change image",
+  "uiFileGone": "The file no longer exists",
+  "uiFolderGone": "The folder no longer exists",
+  "uiFolderEmpty": "The folder has no songs",
+  "uiPodcastLoadFailed": "Could not load the podcast",
+  "uiPodcastNoEpisodes": "The podcast has no episodes",
+  "uiEpisodePlayFailed": "Could not play the episode",
+  "uiContentLoadFailed": "Could not load the content",
+  "uiPhotos": "Photos",
+  "uiIllustrations": "Illustrations",
+  "uiVectors": "Vectors",
+  "uiFailedPlaylist": "Failed playlist",
+  "uiFolderExists": "Folder already exists",
+  "uiError": "Error",
+  "uiAllowSystemSettings": "Enable \"Modify system settings\" for DSK Play and try again",
+  "uiSongDownloadFailed": "Could not download the song",
+  "uiProcessing": "Processing...",
+  "uiProcessFailed": "Could not process the audio",
+  "uiRingtoneSet": "Ringtone set",
+  "uiRingtoneFailed": "Could not set the ringtone",
+  "uiStoragePermissionMissing": "Storage permission is missing",
+  "uiSavedIn": "Saved to {p0}",
+  "@uiSavedIn": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDownloadingWait": "Downloading, one moment...",
+  "uiDownloadingWaitPct": "Downloading, one moment... {p0}%",
+  "@uiDownloadingWaitPct": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiYourSpotifyLibrary": "your Spotify library",
+  "uiImportingNamed": "Importing \"{p0}\"",
+  "@uiImportingNamed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCoverSavedIn": "Cover saved to {p0}",
+  "@uiCoverSavedIn": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChange": "Change",
+  "uiTitle": "Title",
+  "uiNeverBackedUp": "Never backed up",
+  "uiCodeCopied": "Code copied",
+  "uiEnterRecoveryCode": "Enter a recovery code",
+  "uiCloudBackup": "Cloud backup",
+  "uiRestoreFromCloud": "Restore from cloud",
+  "uiYourRecoveryCode": "Your recovery code",
+  "uiNotAvailableYet": "Not available yet",
+  "uiRestoreWithCode": "Restore with code",
+  "uiRestore": "Restore",
+  "uiCloudPrivacy": "Cloud backup uses an anonymous random identifier: it does not collect your name, email or any other personal data. Keep your recovery code if you want to restore after clearing the app data or reinstalling.",
+  "uiAbLoop": "A-B loop",
+  "uiAbAudioFailed": "Could not get the audio for the A-B loop",
+  "uiAbAnalyzeFailed": "Could not analyze the audio",
+  "uiRemoveLoop": "Remove loop",
+  "uiEditSection": "Edit section",
+  "uiAHere": "A here",
+  "uiBHere": "B here",
+  "uiSection": "Section",
+  "uiCustomSpeed": "Custom speed ({p0}x - {p1}x)",
+  "@uiCustomSpeed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSaveCover": "Save cover",
+  "uiSaveToDownloads": "Save to Downloads",
+  "uiChooseFolder": "Choose folder...",
+  "uiTranslateToSpanish": "Translate to Spanish",
+  "uiImageSearchFailed": "Could not search. Check your connection.",
+  "uiImageDownloadFailed": "Could not download the image.",
+  "uiSearchPixabay": "Search image on Pixabay",
+  "uiImagePreview": "Preview",
+  "uiNoResults": "No results",
+  "uiTypeAndSearch": "Type what you want and tap the magnifier.",
+  "uiMoreResults": "More results",
+  "uiBackToResults": "Back to results",
+  "uiUseImage": "Use this image",
+  "uiShufflePlay": "Shuffle play",
+  "uiUnplayed": "Unplayed",
+  "uiListened": "Listened",
+  "uiEpisodeNotesHint": "Write your notes about this episode...",
+  "uiEdit": "Edit",
+  "uiEditStation": "Edit station",
+  "uiRemoveImage": "Remove image",
+  "uiNewYear": "New Year",
+  "uiEpiphany": "Epiphany",
+  "uiValentines": "Valentine's Day",
+  "uiMusicDay": "Music Day",
+  "uiHalloween": "Halloween",
+  "uiChristmas": "Christmas",
+  "uiBirthday": "Birthday",
+  "uiSeasonalDecor": "Seasonal decoration",
+  "uiAutomaticToday": "Automatic (today: {p0})",
+  "@uiAutomaticToday": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRestoreOriginal": "Restore original",
+  "uiClose": "Close",
+  "uiDownloadingSong": "Downloading song",
+  "uiAvailableOffline": "Available offline",
+  "uiOfflineTitle": "Offline: {p0}",
+  "@uiOfflineTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDeleteOfflineSongQ": "Delete this song from offline downloads?",
+  "uiDiscard": "Discard",
+  "uiRadioShuffle": "Radio (shuffle)",
+  "uiTheResult": "the result",
+  "uiCopy": "Copy",
+  "uiStationHistory": "Station history",
+  "uiListsCount": "{p0} playlists",
+  "@uiListsCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiArtistsCount": "{p0} artists",
+  "@uiArtistsCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPlayFailed": "Could not play",
+  "uiSaveAudioFailed": "Could not save the audio"
 }

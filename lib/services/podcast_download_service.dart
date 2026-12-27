@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -51,7 +52,7 @@ Future<bool> downloadPodcastEpisode(
   if (uri == null) return false;
 
   final notifications = notify ? DownloadNotificationService() : null;
-  final notificationTitle = 'Descargando: ${episode.title}';
+  final notificationTitle = appL10n.uiDownloadingNamed(episode.title);
   if (notifications != null) {
     unawaited(notifications.showProgress(notificationTitle, progress: 0));
   }
@@ -116,7 +117,7 @@ Future<({int completed, int failed})> downloadPodcastEpisodes(
   var failed = 0;
 
   final notifications = DownloadNotificationService();
-  final notificationTitle = 'Descargando: ${podcast.title}';
+  final notificationTitle = appL10n.uiDownloadingNamed(podcast.title);
   unawaited(notifications.showProgress(notificationTitle, progress: 0));
 
   // Held for the whole batch on top of each episode's own acquire/release,

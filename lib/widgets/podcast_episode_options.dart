@@ -47,12 +47,12 @@ Future<bool?> _confirmAddToQueueOrPlayNow(BuildContext context) {
   return showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Ya se está reproduciendo un episodio'),
-      content: const Text('¿Qué quieres hacer con este episodio?'),
+      title: Text(appL10n.uiEpisodeAlreadyPlaying),
+      content: Text(appL10n.uiWhatWithEpisode),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Reproducir ahora'),
+          child: Text(appL10n.uiPlayNow),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(dialogContext, true),

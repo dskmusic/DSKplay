@@ -1,3 +1,4 @@
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -128,7 +129,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
 
   Future<void> _start() async {
     if (!await _rec.hasPermission()) {
-      if (mounted) showToast(context, 'Falta el permiso del micrófono');
+      if (mounted) showToast(context, appL10n.uiMicPermissionMissing);
       return;
     }
     if (_useCountdown) {
@@ -174,7 +175,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
     } catch (e, st) {
       logger.log('record start failed', error: e, stackTrace: st);
       if (mounted) {
-        showToast(context, 'No se pudo empezar a grabar');
+        showToast(context, appL10n.uiRecordStartFailed);
         setState(() => _phase = _Phase.idle);
       }
       return;
@@ -229,7 +230,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Volver'),
+              child: Text(appL10n.back),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -242,8 +243,8 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
 
   Future<void> _repeat() async {
     if (!await _confirm(
-      'Se perderá esta grabación. ¿Grabar de nuevo?',
-      'Repetir',
+      appL10n.uiDiscardAndRerecord,
+      appL10n.uiRetake,
     )) {
       return;
     }
@@ -268,8 +269,8 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
     }
     if (_phase == _Phase.recording || _phase == _Phase.review) {
       if (!await _confirm(
-        'Si sales ahora, se perderá la grabación.',
-        'Salir',
+        appL10n.uiLeaveLosesRecording,
+        appL10n.uiExit,
       )) {
         return;
       }
@@ -325,7 +326,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Grabar audio'),
+          title: Text(appL10n.uiRecordAudio),
           leading: BackButton(onPressed: _cancel),
         ),
         body: SafeArea(
@@ -405,14 +406,14 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Cuenta atrás (3 s)'),
+                    title: Text(appL10n.uiCountdown),
                     value: _useCountdown,
                     onChanged: (v) => setState(() => _useCountdown = v),
                   ),
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Pitidos'),
+                    title: Text(appL10n.uiBeeps),
                     value: _useBeeps && _useCountdown,
                     onChanged: _useCountdown
                         ? (v) => setState(() => _useBeeps = v)
@@ -421,7 +422,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
                   const SizedBox(height: 16),
                   _recButton(cs, onTap: _start, icon: Icons.mic),
                 ] else if (_phase == _Phase.countdown) ...[
-                  const Text('Preparado…'),
+                  Text(appL10n.uiGetReady),
                   const SizedBox(height: 16),
                   _recButton(cs, onTap: _cancel, icon: Icons.close, stop: true),
                 ] else if (recording) ...[
@@ -444,7 +445,7 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
                       icon: Icon(
                         snap.data == true ? Icons.stop : Icons.play_arrow,
                       ),
-                      label: Text(snap.data == true ? 'Parar' : 'Escuchar'),
+                      label: Text(snap.data == true ? appL10n.uiStop : appL10n.uiListen),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -454,16 +455,16 @@ class _AudioRecorderPageState extends State<AudioRecorderPage>
                       OutlinedButton.icon(
                         onPressed: _repeat,
                         icon: const Icon(Icons.replay),
-                        label: const Text('Repetir'),
+                        label: Text(appL10n.uiRetake),
                       ),
                       TextButton(
                         onPressed: _cancel,
-                        child: const Text('Cancelar'),
+                        child: Text(appL10n.cancel),
                       ),
                       FilledButton.icon(
                         onPressed: _accept,
                         icon: const Icon(Icons.check),
-                        label: const Text('Aceptar'),
+                        label: Text(appL10n.uiAccept),
                       ),
                     ],
                   ),

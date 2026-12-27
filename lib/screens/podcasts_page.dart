@@ -59,7 +59,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
     final feedUrl = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Añadir podcast por URL'),
+        title: Text(appL10n.uiAddPodcastByUrl),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -92,7 +92,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
         (uri.scheme != 'http' && uri.scheme != 'https')) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('URL no válida')));
+      ).showSnackBar(SnackBar(content: Text(appL10n.uiInvalidUrl)));
       return;
     }
 
@@ -116,7 +116,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
     await podcastManager.subscribe(result.podcast);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Suscrito a "${result.podcast.title}"')),
+      SnackBar(content: Text(appL10n.uiSubscribedTo(result.podcast.title))),
     );
   }
 
@@ -152,7 +152,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
         title: SeasonalDecorTrigger(child: Text(context.l10n!.podcasts)),
         actions: [
           IconButton(
-            tooltip: 'Podcasts favoritos',
+            tooltip: appL10n.uiFavoritePodcasts,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => const FavoritePodcastEpisodesPage(),
@@ -175,7 +175,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 IconButton(
-                  tooltip: 'Novedades de todos los podcasts',
+                  tooltip: appL10n.uiNewFromAllPodcasts,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (context) => const AllPodcastEpisodesPage(),
@@ -186,7 +186,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
                 ValueListenableBuilder<bool>(
                   valueListenable: podcastManager.subscriptionsGridView,
                   builder: (context, gridView, _) => IconButton(
-                    tooltip: gridView ? 'Ver en lista' : 'Ver en cuadrícula',
+                    tooltip: gridView ? appL10n.uiListView : appL10n.uiGridView,
                     onPressed: () =>
                         podcastManager.setSubscriptionsGridView(!gridView),
                     icon: Icon(
@@ -221,7 +221,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Estadísticas',
+                  tooltip: appL10n.uiStatistics,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (context) => const PodcastStatsPage(),
@@ -230,7 +230,7 @@ class _PodcastsPageState extends State<PodcastsPage> {
                   icon: const Icon(FluentIcons.data_bar_vertical_24_regular),
                 ),
                 IconButton(
-                  tooltip: 'Añadir podcast por URL',
+                  tooltip: appL10n.uiAddPodcastByUrl,
                   onPressed: _addPodcastByUrl,
                   icon: const Icon(FluentIcons.add_24_regular),
                 ),

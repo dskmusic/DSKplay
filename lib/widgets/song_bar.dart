@@ -200,19 +200,19 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
     buildPopupMenuItem<String>(
       value: 'edit_audio',
       icon: FluentIcons.cut_24_regular,
-      label: 'Editar audio',
+      label: appL10n.uiEditAudio,
       colorScheme: colorScheme,
     ),
     buildPopupMenuItem<String>(
       value: 'set_ringtone',
       icon: FluentIcons.alert_24_regular,
-      label: 'Establecer como tono',
+      label: appL10n.uiSetAsRingtone,
       colorScheme: colorScheme,
     ),
     buildPopupMenuItem<String>(
       value: 'pin_shortcut',
       icon: FluentIcons.add_circle_24_regular,
-      label: 'Añadir al escritorio',
+      label: appL10n.uiAddToHomeScreen,
       colorScheme: colorScheme,
     ),
   ];
@@ -402,8 +402,8 @@ Future<void> _confirmAndRemoveFromTimeMachine(
 Future<void> _exportSongToDeviceFlow(BuildContext context, dynamic song) async {
   final title = song is Map ? (song['title']?.toString() ?? '') : '';
   final notificationTitle = title.isEmpty
-      ? 'Descargando canción'
-      : 'Descargando: $title';
+      ? appL10n.uiDownloadingSong
+      : appL10n.uiDownloadingNamed(title);
   final notifications = DownloadNotificationService();
 
   showToast(
@@ -575,8 +575,8 @@ Future<void> _toggleSongOfflineStatus(
     } else {
       final title = song is Map ? (song['title']?.toString() ?? '') : '';
       final notificationTitle = title.isEmpty
-          ? 'Disponible sin conexión'
-          : 'Sin conexión: $title';
+          ? appL10n.uiAvailableOffline
+          : appL10n.uiOfflineTitle(title);
       final notifications = DownloadNotificationService();
 
       unawaited(notifications.showProgress(notificationTitle, progress: 0));
@@ -791,6 +791,7 @@ class _SongBarState extends State<SongBar> {
               ),
           child: Row(
             children: [
+              if (widget.reorderHandle != null) widget.reorderHandle!,
               if (widget.rank != null) ...[
                 SizedBox(
                   width: 28,
@@ -829,7 +830,6 @@ class _SongBarState extends State<SongBar> {
                     color: colorScheme.primary,
                   ),
                 ),
-              if (widget.reorderHandle != null) widget.reorderHandle!,
               OverflowMenuButton<String>(
                 onSelected: _runMenuAction,
                 itemBuilder: (context) => _buildMenuItems(context, colorScheme),
@@ -871,14 +871,14 @@ class _SongBarState extends State<SongBar> {
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.receipt_play_24_regular,
-          label: 'Siguiente',
+          label: appL10n.uiNext,
         ),
         SlidableAction(
           onPressed: (_) => _runMenuAction('add_to_queue'),
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.text_bullet_list_add_24_regular,
-          label: 'Cola',
+          label: appL10n.queue,
         ),
       ],
       if (!offlineMode.value)
@@ -887,7 +887,7 @@ class _SongBarState extends State<SongBar> {
           backgroundColor: colorScheme.primaryContainer,
           foregroundColor: colorScheme.onPrimaryContainer,
           icon: FluentIcons.album_add_24_regular,
-          label: 'Lista',
+          label: appL10n.uiList,
         ),
     ];
   }
@@ -904,8 +904,8 @@ class _SongBarState extends State<SongBar> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
-        confirmationMessage: '¿Eliminar esta canción de las descargas offline?',
-        submitMessage: 'Eliminar',
+        confirmationMessage: appL10n.uiDeleteOfflineSongQ,
+        submitMessage: appL10n.delete,
         isDangerous: true,
         onCancel: () => Navigator.of(dialogContext).pop(false),
         onSubmit: () => Navigator.of(dialogContext).pop(true),
@@ -923,7 +923,7 @@ class _SongBarState extends State<SongBar> {
           backgroundColor: colorScheme.errorContainer,
           foregroundColor: colorScheme.onErrorContainer,
           icon: FluentIcons.delete_24_regular,
-          label: 'Eliminar',
+          label: appL10n.delete,
         ),
         SlidableAction(
           onPressed: (_) => _runMenuAction('share'),
@@ -941,7 +941,7 @@ class _SongBarState extends State<SongBar> {
         backgroundColor: colorScheme.errorContainer,
         foregroundColor: colorScheme.onErrorContainer,
         icon: FluentIcons.delete_24_regular,
-        label: 'Eliminar',
+        label: appL10n.delete,
       );
     } else if (widget.isRecentSong == true) {
       primary = SlidableAction(
@@ -949,7 +949,7 @@ class _SongBarState extends State<SongBar> {
         backgroundColor: colorScheme.errorContainer,
         foregroundColor: colorScheme.onErrorContainer,
         icon: FluentIcons.delete_24_regular,
-        label: 'Eliminar',
+        label: appL10n.delete,
       );
     } else if (widget.onDismissSuggestion != null) {
       primary = SlidableAction(
@@ -957,7 +957,7 @@ class _SongBarState extends State<SongBar> {
         backgroundColor: colorScheme.errorContainer,
         foregroundColor: colorScheme.onErrorContainer,
         icon: FluentIcons.eye_off_24_regular,
-        label: 'Descartar',
+        label: appL10n.uiDiscard,
       );
     } else if (widget.onRemoveFromTimeMachine != null) {
       primary = SlidableAction(
@@ -965,7 +965,7 @@ class _SongBarState extends State<SongBar> {
         backgroundColor: colorScheme.errorContainer,
         foregroundColor: colorScheme.onErrorContainer,
         icon: FluentIcons.delete_24_regular,
-        label: 'Eliminar',
+        label: appL10n.delete,
       );
     } else {
       primary = SlidableAction(
@@ -973,7 +973,7 @@ class _SongBarState extends State<SongBar> {
         backgroundColor: colorScheme.secondaryContainer,
         foregroundColor: colorScheme.onSecondaryContainer,
         icon: FluentIcons.arrow_download_24_regular,
-        label: 'Descargar',
+        label: appL10n.download,
       );
     }
 
@@ -987,7 +987,7 @@ class _SongBarState extends State<SongBar> {
           icon: _songOfflineStatus.value
               ? FluentIcons.cloud_dismiss_24_regular
               : FluentIcons.cloud_arrow_down_24_regular,
-          label: 'Offline',
+          label: appL10n.uiOfflineShort,
         ),
       SlidableAction(
         onPressed: (_) => _runMenuAction('share'),

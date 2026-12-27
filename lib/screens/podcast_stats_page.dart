@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:dskplay/constants/app_constants.dart';
@@ -54,9 +55,9 @@ class PodcastStatsPage extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Estadísticas'),
-          bottom: const TabBar(
-            tabs: [Tab(text: 'Por podcast'), Tab(text: 'Historial')],
+          title: Text(appL10n.uiStatistics),
+          bottom: TabBar(
+            tabs: [Tab(text: appL10n.uiByPodcast), Tab(text: appL10n.uiHistory)],
           ),
         ),
         body: const TabBarView(
@@ -74,7 +75,7 @@ class _EmptyStats extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Text(
-        'Aún no hay estadísticas de reproducción',
+        appL10n.uiNoPlayStats,
         style: TextStyle(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
@@ -132,7 +133,7 @@ class _SubscriptionsStatsTab extends StatelessWidget {
                         int.parse(last[0]),
                         int.parse(last[1]),
                       );
-                      rangeLabel = 'Reproducido entre $start y $end';
+                      rangeLabel = appL10n.uiPlayedBetween(start, end);
                     }
 
                     return ListView(
@@ -316,14 +317,19 @@ class _SubscriptionStatRow extends StatelessWidget {
 }
 
 enum _Granularity {
-  day('Días', 30),
-  week('Semanas', 12),
-  month('Meses', 12),
-  year('Años', 10);
+  day(30),
+  week(12),
+  month(12),
+  year(10);
 
-  const _Granularity(this.label, this.maxBuckets);
+  const _Granularity(this.maxBuckets);
 
-  final String label;
+  String get label => switch (this) {
+    day => appL10n.uiDays,
+    week => appL10n.uiWeeks,
+    month => appL10n.uiMonths,
+    year => appL10n.uiYears,
+  };
   final int maxBuckets;
 }
 
@@ -548,7 +554,7 @@ class _HistoryStatsTabState extends State<_HistoryStatsTab> {
                       const SizedBox(height: 8),
                       Center(
                         child: Text(
-                          'Tiempo reproducido por ${_granularity.label.toLowerCase()}',
+                          appL10n.uiTimePlayedBy(_granularity.label.toLowerCase()),
                           style: Theme.of(
                             context,
                           ).textTheme.bodyMedium?.copyWith(
@@ -616,7 +622,7 @@ class _HistoryBarChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
         Text(
-          'Horas',
+          appL10n.hours,
           style: textTheme.labelSmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
@@ -811,7 +817,7 @@ class _PlayedItemsList extends StatelessWidget {
 
     if (items.isEmpty) {
       return Text(
-        'Sin episodios registrados para este periodo',
+        appL10n.uiNoEpisodesInPeriod,
         style: textTheme.bodySmall?.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),
@@ -823,7 +829,7 @@ class _PlayedItemsList extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('Reproducido', style: textTheme.labelLarge),
+            Text(appL10n.uiPlayed, style: textTheme.labelLarge),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

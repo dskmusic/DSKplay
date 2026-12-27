@@ -138,7 +138,7 @@ class _FullscreenArtworkViewerState extends State<FullscreenArtworkViewer>
       await file.writeAsBytes(bytes);
       await scanMediaFile(file.path);
 
-      if (mounted) showToast(context, 'Portada guardada en ${file.path}');
+      if (mounted) showToast(context, appL10n.uiCoverSavedIn(file.path));
     } catch (e, stackTrace) {
       logger.log('Error saving artwork', error: e, stackTrace: stackTrace);
       if (mounted) showToast(context, context.l10n!.error);

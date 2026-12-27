@@ -118,7 +118,7 @@ class _EditTagsDialogState extends State<_EditTagsDialog> {
     final coverFile = File('$androidDownloadsDirPath/$baseName.jpg');
     await coverFile.writeAsBytes(picture.bytes);
     await scanMediaFile(coverFile.path);
-    if (mounted) showToast(context, 'Portada guardada en ${coverFile.path}');
+    if (mounted) showToast(context, appL10n.uiCoverSavedIn(coverFile.path));
   }
 
   Future<void> _save() async {
@@ -188,7 +188,7 @@ class _EditTagsDialogState extends State<_EditTagsDialog> {
         ),
       ),
       title: Text(
-        'Editar etiquetas',
+        appL10n.uiEditTags,
         style: TextStyle(
           color: colorScheme.onSurface,
           fontWeight: FontWeight.w600,
@@ -227,30 +227,30 @@ class _EditTagsDialogState extends State<_EditTagsDialog> {
                       TextButton.icon(
                         onPressed: _changeCover,
                         icon: const Icon(FluentIcons.image_add_20_regular),
-                        label: const Text('Cambiar'),
+                        label: Text(appL10n.uiChange),
                       ),
                       if (_picture != null)
                         TextButton.icon(
                           onPressed: _saveCoverToDownloads,
                           icon: const Icon(FluentIcons.arrow_download_24_regular),
-                          label: const Text('Guardar'),
+                          label: Text(appL10n.uiSave),
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _titleController,
-                    decoration: const InputDecoration(labelText: 'Título'),
+                    decoration: InputDecoration(labelText: appL10n.uiTitle),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _artistController,
-                    decoration: const InputDecoration(labelText: 'Artista'),
+                    decoration: InputDecoration(labelText: appL10n.artist),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _albumController,
-                    decoration: const InputDecoration(labelText: 'Álbum'),
+                    decoration: InputDecoration(labelText: appL10n.album),
                   ),
                 ],
               ),

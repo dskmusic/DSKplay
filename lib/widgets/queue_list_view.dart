@@ -481,6 +481,19 @@ class QueueTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 14,
+                    ),
+                    child: Icon(
+                      FluentIcons.re_order_24_regular,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
                 _ArtworkThumbnail(
                   song: song,
                   size: _artSize,
@@ -529,19 +542,6 @@ class QueueTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                 ],
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 14,
-                    ),
-                    child: Icon(
-                      FluentIcons.re_order_24_regular,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

@@ -137,9 +137,9 @@ class SettingsPage extends StatelessWidget {
           valueListenable: volumeNormalizationEnabled,
           builder: (_, value, __) {
             return CustomBar(
-              'Normalización de volumen',
+              appL10n.uiVolumeNormalization,
               FluentIcons.speaker_2_24_regular,
-              description: 'Iguala el volumen entre canciones',
+              description: appL10n.uiEvenVolume,
               trailing: Switch(
                 value: value,
                 onChanged: (value) =>
@@ -152,12 +152,10 @@ class SettingsPage extends StatelessWidget {
           valueListenable: bluetoothMediaControlsEnabled,
           builder: (_, value, __) {
             return CustomBar(
-              'Control por Bluetooth',
+              appL10n.uiBluetoothControl,
               FluentIcons.bluetooth_24_regular,
               description:
-                  'Permite que los botones de los auriculares (reproducir, '
-                  'pausar, siguiente, anterior) controlen la app. El volumen '
-                  'sigue funcionando siempre',
+                  appL10n.uiBluetoothControlHelp,
               trailing: Switch(
                 value: value,
                 onChanged: (value) =>
@@ -170,16 +168,15 @@ class SettingsPage extends StatelessWidget {
           valueListenable: translationEngine,
           builder: (_, value, __) {
             return CustomBar(
-              'Traducción de letras',
+              appL10n.uiLyricsTranslation,
               FluentIcons.translate_24_regular,
               description:
-                  'Automático usa Google y, si falla o no hay red, ML Kit '
-                  '(sin conexión)',
+                  appL10n.uiTranslationAutoHelp,
               trailing: DropdownButton<int>(
                 value: value,
                 underline: const SizedBox.shrink(),
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('Automático')),
+                items: [
+                  DropdownMenuItem(value: 0, child: Text(appL10n.uiAutomatic)),
                   DropdownMenuItem(value: 1, child: Text('Google')),
                   DropdownMenuItem(value: 2, child: Text('ML Kit')),
                 ],
@@ -204,9 +201,9 @@ class SettingsPage extends StatelessWidget {
           valueListenable: compactMode,
           builder: (_, value, __) {
             return CustomBar(
-              'Modo compacto',
+              appL10n.uiCompactMode,
               FluentIcons.arrow_minimize_24_regular,
-              description: 'Menos espacio por elemento, mas contenido a la vez',
+              description: appL10n.uiCompactModeHelp,
               trailing: Switch(
                 value: value,
                 onChanged: (value) => _toggleCompactMode(context, value),
@@ -277,16 +274,14 @@ class SettingsPage extends StatelessWidget {
           valueListenable: artistProviderSetting,
           builder: (_, value, __) {
             return CustomBar(
-              'Fuente de datos de artista',
+              appL10n.uiArtistSource,
               FluentIcons.cloud_24_regular,
               description: switch (value) {
                 'deezer' =>
-                  'Deezer (YouTube Music queda de respaldo). Mas lenta: cada '
-                      'cancion hay que buscarla en YouTube',
+                  appL10n.uiDeezerHelp,
                 'none' =>
-                  'Ninguna: sin ficha de artista y sin sus canciones. Solo '
-                      'para comparar',
-                _ => 'YouTube Music (Deezer queda de respaldo si falla)',
+                  appL10n.uiNoSourceHelp,
+                _ => appL10n.uiYtMusicHelp,
               },
               onTap: () => _showArtistProviderPicker(context),
             );
@@ -295,9 +290,9 @@ class SettingsPage extends StatelessWidget {
         ValueListenableBuilder<int>(
           valueListenable: searchSectionLimit,
           builder: (_, value, __) => CustomBar(
-            'Resultados por seccion en la busqueda',
+            appL10n.uiResultsPerSection,
             FluentIcons.search_24_regular,
-            description: '$value (canciones, albumes, listas y radios)',
+            description: appL10n.uiResultsPerSectionValue(value),
             onTap: () => _showLimitPicker(
               context,
               searchSectionLimit,
@@ -309,7 +304,7 @@ class SettingsPage extends StatelessWidget {
         ValueListenableBuilder<int>(
           valueListenable: searchArtistsLimit,
           builder: (_, value, __) => CustomBar(
-            'Artistas en la busqueda',
+            appL10n.uiArtistsInSearch,
             FluentIcons.person_24_regular,
             description: '$value',
             onTap: () => _showLimitPicker(
@@ -324,12 +319,10 @@ class SettingsPage extends StatelessWidget {
           valueListenable: showArtistExtras,
           builder: (_, value, __) {
             return CustomBar(
-              'Datos extra de artista',
+              appL10n.uiExtraArtistData,
               FluentIcons.person_24_regular,
               description:
-                  'Oyentes mensuales, top de canciones con reproducciones y '
-                  'artistas relacionados. Desactivalo si YouTube cambia algo y '
-                  'salen mal: los albumes y las canciones no se ven afectados',
+                  appL10n.uiExtraArtistDataHelp,
               trailing: Switch(
                 value: value,
                 onChanged: (value) => _toggleShowArtistExtras(context, value),
@@ -356,12 +349,12 @@ class SettingsPage extends StatelessWidget {
           valueListenable: shortcutSongMode,
           builder: (_, value, __) {
             return CustomBar(
-              'Accesos directos de canciones',
+              appL10n.uiSongShortcuts,
               FluentIcons.add_circle_24_regular,
               description: switch (value) {
-                'single' => 'Solo la canción elegida',
-                'ask' => 'Preguntar al añadir',
-                _ => 'Conservar la lista, desde esa canción',
+                'single' => appL10n.uiOnlyChosenSong,
+                'ask' => appL10n.uiAskWhenAdding,
+                _ => appL10n.uiKeepListFromSong,
               },
               onTap: () => _showShortcutSongModePicker(context),
             );
@@ -371,11 +364,11 @@ class SettingsPage extends StatelessWidget {
           valueListenable: autoCloseAfterPauseMinutes,
           builder: (_, value, __) {
             return CustomBar(
-              'Cierre automático por inactividad',
+              appL10n.uiIdleAutoClose,
               FluentIcons.timer_24_regular,
               description: value <= 0
-                  ? 'Nunca se cierra sola'
-                  : 'Se cierra tras $value min inactiva',
+                  ? appL10n.uiNeverCloses
+                  : appL10n.uiClosesAfter(value),
               onTap: () => _showAutoCloseAfterPausePicker(context),
             );
           },
@@ -415,13 +408,10 @@ class SettingsPage extends StatelessWidget {
           valueListenable: nativeIdleCloseBackupEnabled,
           builder: (_, value, __) {
             return CustomBar(
-              'Respaldo nativo del cierre automático',
+              appL10n.uiNativeAutoClose,
               FluentIcons.shield_task_24_regular,
               description:
-                  'Servicio que mantiene el proceso vivo (con su propia '
-                  'notificación) para garantizar el cierre automático. '
-                  'Desactívalo solo para comprobar si el temporizador '
-                  'funciona por sí solo',
+                  appL10n.uiNativeAutoCloseHelp,
               trailing: Switch(
                 value: value,
                 onChanged: (value) =>
@@ -434,7 +424,7 @@ class SettingsPage extends StatelessWidget {
           valueListenable: startScreenSetting,
           builder: (_, value, __) {
             return CustomBar(
-              'Pantalla de inicio',
+              appL10n.uiStartScreen,
               FluentIcons.home_24_regular,
               description: _startScreenLabel(context, value),
               onTap: () => _showStartScreenPicker(context),
@@ -624,7 +614,7 @@ class SettingsPage extends StatelessWidget {
         ),
         const BackupSection(),
         CustomBar(
-          'Exportar datos (listas, podcasts, etc.)',
+          appL10n.uiExportData,
           FluentIcons.arrow_export_24_regular,
           onTap: () async {
             try {
@@ -655,14 +645,12 @@ class SettingsPage extends StatelessWidget {
           },
         ),
         CustomBar(
-          'Importar datos (listas, podcasts, etc.)',
+          appL10n.uiImportData,
           FluentIcons.arrow_import_24_regular,
           onTap: () async {
             final confirmed = await _showImportConfirmation(
               context,
-              'Esto añadirá las listas y los datos de podcast del archivo '
-              'seleccionado a los que ya tienes. No se sobrescribirá ni se '
-              'borrará nada existente.',
+              appL10n.uiImportDataBody,
             );
             if (confirmed != true || !context.mounted) return;
 
@@ -696,11 +684,10 @@ class SettingsPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: CustomBar(
-            'Importar listas de Spotify',
+            appL10n.uiImportSpotify,
             FluentIcons.music_note_2_24_filled,
             description:
-                'Convierte un CSV de Chosic, Exportify o TuneMyMusic'
-                ' en listas propias buscando cada canción en YouTube',
+                appL10n.uiImportSpotifyHelp,
             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             textColor: Theme.of(context).colorScheme.onPrimaryContainer,
             borderRadius: BorderRadius.circular(15),
@@ -712,11 +699,10 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         CustomBar(
-          'Importar desde otra app',
+          appL10n.uiImportOtherApp,
           FluentIcons.arrow_import_24_regular,
           description:
-              'Migra suscripciones y estadísticas desde un backup'
-              ' (.db) de AntennaPod',
+              appL10n.uiImportAntennaPod,
           borderRadius: commonCustomBarRadiusLast,
           onTap: () => _importFromOtherApp(context),
         ),
@@ -756,7 +742,7 @@ class SettingsPage extends StatelessWidget {
       if (context.mounted) {
         showToast(
           context,
-          'No se ha podido leer el archivo seleccionado',
+          appL10n.uiFileReadFailed,
           icon: FluentIcons.error_circle_24_regular,
         );
       }
@@ -767,7 +753,7 @@ class SettingsPage extends StatelessWidget {
     if (preview.podcastCount == 0) {
       showToast(
         context,
-        'No se han encontrado podcasts en el archivo seleccionado',
+        appL10n.uiNoPodcastsInFile,
         icon: FluentIcons.error_circle_24_regular,
       );
       return;
@@ -775,11 +761,7 @@ class SettingsPage extends StatelessWidget {
 
     final confirmed = await _showImportConfirmation(
       context,
-      'Se encontraron ${preview.podcastCount} podcasts, '
-      '${preview.listenedEpisodeCount} episodios escuchados y '
-      '${preview.totalListenedHours.toStringAsFixed(1)} horas de '
-      'reproducción. Esto se añadirá a tus datos actuales sin '
-      'sobrescribir ni borrar nada existente.',
+      appL10n.uiAntennaPodSummary(preview.podcastCount, preview.listenedEpisodeCount, preview.totalListenedHours.toStringAsFixed(1)),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -1249,7 +1231,7 @@ class SettingsPage extends StatelessWidget {
 
   void _showArtistProviderPicker(BuildContext context) {
     const providers = ['ytmusic', 'deezer', 'none'];
-    const names = ['YouTube Music', 'Deezer', 'Ninguna'];
+    final names = ['YouTube Music', 'Deezer', appL10n.uiNone];
     const icons = [
       FluentIcons.music_note_2_24_regular,
       FluentIcons.cloud_24_regular,
@@ -1318,10 +1300,10 @@ class SettingsPage extends StatelessWidget {
   }
 
   void _showShortcutSongModePicker(BuildContext context) {
-    const options = {
-      'list': 'Conservar la lista, desde esa canción',
-      'single': 'Solo la canción elegida',
-      'ask': 'Preguntar al añadir',
+    final options = {
+      'list': appL10n.uiKeepListFromSong,
+      'single': appL10n.uiOnlyChosenSong,
+      'ask': appL10n.uiAskWhenAdding,
     };
 
     showCustomBottomSheet(
@@ -1353,8 +1335,8 @@ class SettingsPage extends StatelessWidget {
 
   void _showAutoCloseAfterPausePicker(BuildContext context) {
     const options = [0, 1, 5, 10, 15, 30, 60];
-    const labels = [
-      'Nunca',
+    final labels = [
+      appL10n.uiNever,
       '1 minuto',
       '5 minutos',
       '10 minutos',

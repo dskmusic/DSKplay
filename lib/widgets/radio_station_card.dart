@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/models/radio_model.dart';
 import 'package:dskplay/services/pin_shortcut_service.dart';
 import 'package:dskplay/utilities/artwork_provider.dart';
@@ -33,15 +34,26 @@ class RadioStationCard extends StatelessWidget {
     required this.station,
     required this.onPressed,
     this.reorderHandle,
+    this.onEdit,
+    this.isLiked = false,
+    this.onToggleLike,
   });
+
+  final bool isLiked;
+
+  /// Null oculta el corazon.
+  final VoidCallback? onToggleLike;
 
   final RadioStation station;
   final VoidCallback onPressed;
 
-  /// Drag handle shown right before the play button (e.g. a
+  /// Drag handle shown at the start of the row (e.g. a
   /// [ReorderableDragStartListener]-wrapped icon), for lists that support
   /// manual reordering. Null hides it.
   final Widget? reorderHandle;
+
+  /// Null oculta la opcion de editar del menu.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +72,10 @@ class RadioStationCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
+              if (reorderHandle != null) ...[
+                reorderHandle!,
+                const SizedBox(width: 10),
+              ],
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image(
@@ -96,7 +112,7 @@ class RadioStationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      station.genre ?? 'Radio Station',
+                      station.genre ?? appL10n.uiRadioStationLabel,
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w500,
@@ -107,10 +123,6 @@ class RadioStationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (reorderHandle != null) ...[
-                const SizedBox(width: 4),
-                reorderHandle!,
-              ],
               const SizedBox(width: 5),
               IconButton.filled(
                 onPressed: onPressed,
@@ -123,12 +135,34 @@ class RadioStationCard extends StatelessWidget {
                 ),
               ),
               OverflowMenuButton<String>(
-                onSelected: (_) => pinRadioShortcut(context, station),
+                onSelected: (value) => switch (value) {
+                  'like' => onToggleLike!(),
+                  'edit' => onEdit!(),
+                  _ => pinRadioShortcut(context, station),
+                },
                 itemBuilder: (context) => [
+                  if (onToggleLike != null)
+                    buildPopupMenuItem<String>(
+                      value: 'like',
+                      icon: isLiked
+                          ? FluentIcons.heart_24_filled
+                          : FluentIcons.heart_24_regular,
+                      label: isLiked
+                          ? appL10n.uiRemoveFromFavorites
+                          : appL10n.uiAddToFavorites,
+                      colorScheme: colorScheme,
+                    ),
+                  if (onEdit != null)
+                    buildPopupMenuItem<String>(
+                      value: 'edit',
+                      icon: FluentIcons.edit_24_regular,
+                      label: appL10n.uiEdit,
+                      colorScheme: colorScheme,
+                    ),
                   buildPopupMenuItem<String>(
                     value: 'pin_shortcut',
                     icon: FluentIcons.add_circle_24_regular,
-                    label: 'Añadir al escritorio',
+                    label: appL10n.uiAddToHomeScreen,
                     colorScheme: colorScheme,
                   ),
                 ],

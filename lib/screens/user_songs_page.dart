@@ -487,9 +487,9 @@ class _UserSongsPageState extends State<UserSongsPage> {
     final ids = _selectedIds.toList();
     if (ids.isEmpty) return;
     final message = switch (widget.page) {
-      'offline' => '¿Borrar la descarga de ${ids.length} canciones?',
-      'recents' => '¿Quitar ${ids.length} canciones del historial?',
-      _ => '¿Quitar ${ids.length} canciones de "$title"?',
+      'offline' => appL10n.uiDeleteDownloadsQ(ids.length),
+      'recents' => appL10n.uiRemoveFromHistoryQ(ids.length),
+      _ => appL10n.uiRemoveFromListQ(ids.length, title),
     };
     if (!await confirmMultiDelete(context, message)) return;
 

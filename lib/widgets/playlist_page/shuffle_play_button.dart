@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'package:dskplay/utilities/shuffle_play.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ class ShufflePlayButton extends StatelessWidget {
     return IconButton.filledTonal(
       icon: const Icon(FluentIcons.arrow_shuffle_24_regular),
       iconSize: 24,
-      tooltip: 'Shuffle play',
+      tooltip: appL10n.uiShufflePlay,
       onPressed: () async {
         await shuffleAndPlay(songs);
       },

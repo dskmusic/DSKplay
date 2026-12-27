@@ -289,12 +289,12 @@ class _PodcastDetailPageState extends State<PodcastDetailPage> {
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Ya se está reproduciendo un episodio'),
-        content: const Text('¿Qué quieres hacer con este episodio?'),
+        title: Text(appL10n.uiEpisodeAlreadyPlaying),
+        content: Text(appL10n.uiWhatWithEpisode),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Reproducir ahora'),
+            child: Text(appL10n.uiPlayNow),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -374,8 +374,8 @@ class _PodcastDetailPageState extends State<PodcastDetailPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
-        confirmationMessage: '¿Marcar todos los episodios como escuchados?',
-        submitMessage: 'Aceptar',
+        confirmationMessage: appL10n.uiMarkAllListenedQ,
+        submitMessage: appL10n.uiAccept,
         onCancel: () => Navigator.of(dialogContext).pop(false),
         onSubmit: () => Navigator.of(dialogContext).pop(true),
       ),
@@ -547,26 +547,26 @@ class _PodcastDetailPageState extends State<PodcastDetailPage> {
                     _episodeMenuItem(
                       value: 'filter_all',
                       icon: FluentIcons.apps_list_24_regular,
-                      label: 'Ver todos',
+                      label: appL10n.uiShowAll,
                       selected: _listenedFilter == null,
                     ),
                     _episodeMenuItem(
                       value: 'filter_listened',
                       icon: FluentIcons.checkmark_circle_24_filled,
-                      label: 'Ver solo reproducidos',
+                      label: appL10n.uiShowListenedOnly,
                       selected: _listenedFilter == true,
                     ),
                     _episodeMenuItem(
                       value: 'filter_pending',
                       icon: FluentIcons.circle_24_filled,
-                      label: 'Ver solo pendientes',
+                      label: appL10n.uiShowPendingOnly,
                       selected: _listenedFilter == false,
                     ),
                     const PopupMenuDivider(),
                     _episodeMenuItem(
                       value: 'pin_shortcut',
                       icon: FluentIcons.add_circle_24_regular,
-                      label: 'Añadir al escritorio',
+                      label: appL10n.uiAddToHomeScreen,
                     ),
                     const PopupMenuDivider(),
                     if (podcastManager.isSubscribed(_podcast.id))

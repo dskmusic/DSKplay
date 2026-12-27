@@ -19,6 +19,7 @@
  *     please visit: https://dskmusic.com or https://github.com/dskmusic
  */
 
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 
 import 'package:dskplay/main.dart' show logger;
@@ -237,7 +238,7 @@ class CastService {
       return null;
     } on PlatformException catch (e) {
       logger.log('cast load: ${e.message}');
-      return e.message ?? 'Error';
+      return e.message ?? appL10n.uiError;
     }
   }
 

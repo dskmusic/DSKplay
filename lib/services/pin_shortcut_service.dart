@@ -1,3 +1,4 @@
+import 'package:dskplay/extensions/l10n.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -7,6 +8,7 @@ import 'package:dskplay/screens/now_playing_page.dart';
 import 'package:dskplay/services/local_files_service.dart';
 import 'package:dskplay/models/podcast_model.dart';
 import 'package:dskplay/models/radio_model.dart';
+import 'package:dskplay/services/common_services.dart';
 import 'package:dskplay/services/playlists_manager.dart';
 import 'package:dskplay/services/podcast_feed_service.dart';
 import 'package:dskplay/services/podcast_manager.dart';
@@ -20,7 +22,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 const _channel = MethodChannel('dskplay/pin_shortcut');
-
 
 Uri _playUri(String kind, Map<String, String> params) => Uri(
   scheme: 'dskplay',
@@ -56,15 +57,15 @@ Future<void> pinSongShortcut(
         final choice = await showDialog<bool>(
           context: context,
           builder: (ctx) => SimpleDialog(
-            title: const Text('¿Qué reproducir?'),
+            title: Text(appL10n.uiWhatToPlay),
             children: [
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Solo esta canción'),
+                child: Text(appL10n.uiOnlyThisSong),
               ),
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Toda la lista, desde esta'),
+                child: Text(appL10n.uiWholeListFromHere),
               ),
             ],
           ),
@@ -155,7 +156,8 @@ Uri? _embedSongList(List songs, String ytid) {
       .whereType<Map>()
       .where(
         (s) =>
-            s['isLocalFile'] != true && (s['ytid']?.toString() ?? '').isNotEmpty,
+            s['isLocalFile'] != true &&
+            (s['ytid']?.toString() ?? '').isNotEmpty,
       )
       .toList();
   final index = usable.indexWhere((s) => s['ytid'].toString() == ytid);
@@ -177,9 +179,7 @@ Uri? _embedSongList(List songs, String ytid) {
               s['title']?.toString() ?? '',
               s['artist']?.toString() ?? '',
               // La miniatura de YouTube se reconstruye desde el id.
-              _songImage(s).contains(s['ytid'].toString())
-                  ? ''
-                  : _songImage(s),
+              _songImage(s).contains(s['ytid'].toString()) ? '' : _songImage(s),
             ],
         ]),
       ),
@@ -194,10 +194,9 @@ Uri? _embedSongList(List songs, String ytid) {
   return uri.toString().length > 7000 ? null : uri;
 }
 
-String _songImage(Map song) => [
-  song['highResImage'],
-  song['lowResImage'],
-].map((e) => e?.toString() ?? '').firstWhere((e) => e.isNotEmpty, orElse: () => '');
+String _songImage(Map song) => [song['highResImage'], song['lowResImage']]
+    .map((e) => e?.toString() ?? '')
+    .firstWhere((e) => e.isNotEmpty, orElse: () => '');
 
 /// Lista, álbum o artista. Para un artista pregunta si quiere su radio
 /// (aleatorio) o todas sus canciones en orden.
@@ -217,11 +216,11 @@ Future<void> pinPlaylistShortcut(
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'artist_radio'),
-            child: const Text('Radio (aleatorio)'),
+            child: Text(appL10n.uiRadioShuffle),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'artist'),
-            child: const Text('Todas las canciones'),
+            child: Text(appL10n.uiAllSongs),
           ),
         ],
       ),
@@ -260,7 +259,8 @@ Future<void> pinRadioShortcut(BuildContext context, RadioStation station) =>
         'id': station.id,
         'name': station.name,
         'stream': station.streamUrl,
-        'img': station.image,
+        // Un data URI no cabe en un acceso directo: al abrirlo se busca por id.
+        if (!station.image.startsWith('data:')) 'img': station.image,
         if (station.genre != null) 'genre': station.genre!,
       }),
       image: station.image,
@@ -306,13 +306,14 @@ Future<void> _pin(
       showToast(
         context,
         ok
-            ? 'Confirma en el escritorio para añadir el acceso directo'
-            : 'Tu launcher no permite crear accesos directos',
+            ? appL10n.uiConfirmShortcut
+            : appL10n.uiNoShortcutSupport,
       );
     }
   } catch (e, stackTrace) {
     logger.log('Error pinning shortcut', error: e, stackTrace: stackTrace);
-    if (context.mounted) showToast(context, 'No se pudo crear el acceso directo');
+    if (context.mounted)
+      showToast(context, appL10n.uiShortcutFailed);
   }
 }
 
@@ -345,7 +346,7 @@ class _PinShortcutDialogState extends State<_PinShortcutDialog> {
   Widget build(BuildContext context) {
     final hasImage = _image != null && _image!.isNotEmpty;
     return AlertDialog(
-      title: const Text('Añadir al escritorio'),
+      title: Text(appL10n.uiAddToHomeScreen),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -365,18 +366,18 @@ class _PinShortcutDialogState extends State<_PinShortcutDialog> {
           ),
           TextButton(
             onPressed: _changeImage,
-            child: const Text('Cambiar imagen'),
+            child: Text(appL10n.uiChangeImage),
           ),
           TextField(
             controller: _controller,
-            decoration: const InputDecoration(labelText: 'Nombre'),
+            decoration: InputDecoration(labelText: appL10n.name),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(appL10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -386,7 +387,7 @@ class _PinShortcutDialogState extends State<_PinShortcutDialog> {
               image: _image,
             ));
           },
-          child: const Text('Añadir'),
+          child: Text(appL10n.add),
         ),
       ],
     );
@@ -431,7 +432,7 @@ Future<void> handlePlayShortcut(Uri uri) async {
         );
       case 'file':
         final file = File(q['path'] ?? '');
-        if (!await file.exists()) return _fail('El archivo ya no existe');
+        if (!await file.exists()) return _fail(appL10n.uiFileGone);
         unawaited(_showPlayer());
         await audioHandler.addPlaylistToQueue(
           [await buildLocalSongMap(file)],
@@ -441,14 +442,14 @@ Future<void> handlePlayShortcut(Uri uri) async {
       case 'folder':
         final path = q['path'] ?? '';
         final dir = Directory(path);
-        if (!await dir.exists()) return _fail('La carpeta ya no existe');
+        if (!await dir.exists()) return _fail(appL10n.uiFolderGone);
         // Con 'start' (una cancion de la carpeta) solo cuentan los archivos de
         // esa carpeta, como al tocarla en el explorador, y arranca desde ella.
         final start = q['start'];
         final files = start == null
             ? await collectAudioFilesRecursively(dir)
             : await listAudioFilesInSameFolder(File(start));
-        if (files.isEmpty) return _fail('La carpeta no tiene canciones');
+        if (files.isEmpty) return _fail(appL10n.uiFolderEmpty);
         final found = start == null
             ? 0
             : files.indexWhere((f) => f.path == start);
@@ -465,9 +466,8 @@ Future<void> handlePlayShortcut(Uri uri) async {
           },
         );
       case 'songs':
-        final entries = jsonDecode(
-          utf8.decode(base64Url.decode(q['data'] ?? '')),
-        ) as List;
+        final entries =
+            jsonDecode(utf8.decode(base64Url.decode(q['data'] ?? ''))) as List;
         final embedded = [
           for (final e in entries)
             () {
@@ -494,17 +494,20 @@ Future<void> handlePlayShortcut(Uri uri) async {
         );
       case 'radio':
         unawaited(_showPlayer());
+        // La emisora guardada (con sus ediciones) manda sobre lo que se grabo
+        // en el acceso directo; si ya se borro, vale lo grabado.
+        final saved = findRadioStation(q['id'] ?? '');
         final ok = await audioHandler.playRadioStream(
           id: q['id'] ?? '',
-          name: q['name'] ?? '',
-          streamUrl: q['stream'] ?? '',
-          image: q['img'] ?? '',
-          genre: q['genre'],
+          name: saved?.name ?? q['name'] ?? '',
+          streamUrl: saved?.streamUrl ?? q['stream'] ?? '',
+          image: saved?.image ?? q['img'] ?? '',
+          genre: saved != null ? saved.genre : q['genre'],
         );
-        if (!ok) return _fail('No se pudo reproducir la emisora');
+        if (!ok) return _fail(appL10n.failedPlayingRadio);
       case 'podcast':
         final feed = await fetchPodcastFeed(q['feed'] ?? '');
-        if (feed == null) return _fail('No se pudo cargar el podcast');
+        if (feed == null) return _fail(appL10n.uiPodcastLoadFailed);
         final ascending = podcastManager.episodeSortAscendingFor(
           q['id'] ?? feed.podcast.id,
         );
@@ -520,7 +523,7 @@ Future<void> handlePlayShortcut(Uri uri) async {
                 .where((e) => !podcastManager.isListened(e.key))
                 .firstOrNull ??
             episodes.firstOrNull;
-        if (next == null) return _fail('El podcast no tiene episodios');
+        if (next == null) return _fail(appL10n.uiPodcastNoEpisodes);
         unawaited(_showPlayer());
         final ok = await audioHandler.playPodcastEpisode(
           next,
@@ -530,7 +533,7 @@ Future<void> handlePlayShortcut(Uri uri) async {
               podcastManager.getDownloadedEpisode(next.key)?['audioPath']
                   as String?,
         );
-        if (!ok) return _fail('No se pudo reproducir el episodio');
+        if (!ok) return _fail(appL10n.uiEpisodePlayFailed);
       case 'playlist':
       case 'artist':
       case 'artist_radio':
@@ -545,7 +548,7 @@ Future<void> handlePlayShortcut(Uri uri) async {
             .whereType<Map>()
             .toList();
         if (playlist == null || songs.isEmpty) {
-          return _fail('No se pudo cargar el contenido');
+          return _fail(appL10n.uiContentLoadFailed);
         }
         unawaited(_showPlayer());
         if (kind == 'artist_radio') {
@@ -563,14 +566,15 @@ Future<void> handlePlayShortcut(Uri uri) async {
     }
   } catch (e, stackTrace) {
     logger.log('Error playing shortcut', error: e, stackTrace: stackTrace);
-    _fail('No se pudo reproducir');
+    _fail(appL10n.uiPlayFailed);
   }
 }
 
 /// El enlace de arranque en frio llega antes de que exista el navegador.
 Future<BuildContext?> _readyContext() async {
   for (var i = 0; i < 100; i++) {
-    final ctx = NavigationManager.router.routerDelegate.navigatorKey.currentContext;
+    final ctx =
+        NavigationManager.router.routerDelegate.navigatorKey.currentContext;
     if (ctx != null) return ctx;
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }

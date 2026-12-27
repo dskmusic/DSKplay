@@ -39,6 +39,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+/// Titulo y artista de una emisora en directo (sin barra ni botones).
+class LiveTitle extends StatelessWidget {
+  const LiveTitle({super.key, required this.size, required this.metadata});
+
+  final Size size;
+  final MediaItem metadata;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    Widget line(String text, Color color, double fontSize, FontWeight weight) =>
+        GestureDetector(
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: text));
+            if (context.mounted) {
+              showToast(context, context.l10n!.copiedToClipboard);
+            }
+          },
+          child: MarqueeTextWidget(
+            text: text,
+            fontColor: color,
+            fontSize: fontSize,
+            fontWeight: weight,
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          line(
+            metadata.title,
+            colorScheme.secondary,
+            getResponsiveTitleFontSize(size),
+            FontWeight.bold,
+          ),
+          const SizedBox(height: 8),
+          if (metadata.artist != null)
+            line(
+              metadata.artist!,
+              colorScheme.onSurfaceVariant,
+              getResponsiveArtistFontSize(size),
+              FontWeight.w500,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class NowPlayingControls extends StatelessWidget {
   const NowPlayingControls({
     super.key,
