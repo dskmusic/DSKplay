@@ -3,7 +3,7 @@ import java.io.FileInputStream
 
 // Version de NewPipeExtractor. La actualiza sola el workflow
 // .github/workflows/newpipe_sync.yml; no cambiar el formato de esta linea.
-val newpipeVersion = "v0.27.2"
+val newpipeVersion = "v0.27.3"
 
 plugins {
     id("com.android.application")
